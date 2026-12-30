@@ -1,0 +1,2002 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>F1 1991 - Versión 16.15 (V16.12 Core + Safe Tricolor Liveries)</title>
+    
+    <link rel="stylesheet" href="styles/ui.css">
+    <link rel="stylesheet" href="styles/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Teko:wght@400;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        * { box-sizing: border-box; touch-action: manipulation; }
+        body { margin: 0; padding: 10px; background: #080808; color: #f0f0f0; font-family: 'Segoe UI', Tahoma, sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; min-height: 100vh; overflow-x: hidden; }
+        h2 { margin: 5px 0 10px 0; font-size: 16px; letter-spacing: 1px; color: #5c94fc; text-transform: uppercase; text-align: center; font-weight: bold;}
+        
+        .game-arena { display: flex; flex-direction: row; gap: 20px; justify-content: center; align-items: center; width: 100%; max-width: 1200px; position: relative; }
+        .canvas-container { position: relative; border-radius: 4px; overflow: hidden; border: 2px solid #333; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.9); width: 100%; max-width: 720px; aspect-ratio: 720 / 420; background: #000; flex-shrink: 0; z-index: 10;}
+        canvas#canvas { display: block; width: 100%; height: 100%; background: #5c94fc; outline: none; }
+        
+        .controls-container { display: flex; justify-content: space-between; align-items: flex-end; width: 100%; max-width: 720px; margin-top: 15px; padding: 0 5px; user-select: none; -webkit-user-select: none; z-index: 30;}
+        .left-col { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; width: 160px;}
+        .right-col { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; width: 160px; }
+        .aux-row { display: flex; gap: 8px; width: 100%; }
+        .pad, .pedals { display: flex; gap: 8px; width: 100%; justify-content: space-between; }
+        .m-btn { background: #111; border: 2px solid #222; color: #888; font-size: 22px; width: 76px; height: 54px; border-radius: 8px; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 6px rgba(0,0,0,0.5); cursor: pointer; transition: all 0.1s; }
+        .m-btn:active, .m-btn.active { background: #d32f2f; color: #fff; border-color: #ff5252; }
+        .m-btn.wide { font-size: 14px; font-weight: bold; }
+        .m-btn.assist-btn { width: 100%; height: 36px; font-size: 13px; font-weight: bold; letter-spacing: 0.5px; color: #ffcc00; border-color: #997700; background: #1a1a00; }
+        .m-btn.assist-btn:active, .m-btn.assist-btn.active { background: #ffcc00; color: #000; border-color: #fff; }
+        .spacer-hld { height: 36px; width: 100%; }
+        
+        .aux-btn { height: 40px; flex: 1; border-radius: 8px; font-size: 12px; font-weight: bold; background: #222; border: 2px solid #555; color: #fff; display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 4px 6px rgba(0,0,0,0.5); pointer-events: auto;}
+        .aux-btn:active, .aux-btn.active { background: #d32f2f; border-color: #ff5252; }
+        .btn-fs { background: #1e3d59; border-color: #3b6b9a; }
+        .btn-fs:active { background: #3b6b9a; border-color: #5c94fc; }
+        
+        .safe-zone { display: flex; align-items: center; justify-content: center; z-index: 20; }
+        .ui-content { display: flex; flex-direction: column; gap: 10px; transform-origin: center center; }
+        .info-box { background: #111; border: 2px solid #222; border-radius: 6px; padding: 8px 12px; font-family: monospace; color: #aaa; font-size: 13px; font-weight: bold; box-shadow: 0 4px 8px rgba(0,0,0,0.8); display: flex; flex-direction: column; gap: 4px; }
+        .info-box .title { color: #5c94fc; font-size: 10px; border-bottom: 1px solid #333; padding-bottom: 3px; margin-bottom: 2px; text-transform: uppercase;}
+        .info-row { display: flex; justify-content: space-between; align-items: baseline; }
+        .info-row span { color: #fff; font-size: 16px; }
+        .info-row.highlight span { color: #ffcc00; }
+        canvas.map-canvas-ext { width: 140px; aspect-ratio: 1/1; background: #1a1a1a; border: 2px solid #333; border-radius: 6px; box-shadow: 0 4px 8px rgba(0,0,0,0.8); }
+
+        .lcd-panel { background: #9aa889; border: 6px solid #1a1a1a; border-radius: 6px; padding: 10px; color: #1a2214; font-family: monospace; font-weight: 900; box-shadow: inset 2px 2px 10px rgba(0,0,0,0.4), 0 4px 10px rgba(0,0,0,0.8); display: flex; flex-direction: column; width: 140px;}
+        .lcd-vu { display: flex; flex-direction: column; gap: 2px; border-bottom: 2px solid rgba(26, 34, 20, 0.3); padding-bottom: 4px; margin-bottom: 4px;}
+        .lcd-vu-lbl { display: flex; justify-content: space-between; font-size: 10px; color: #3a4a30; line-height: 1; padding: 0;}
+        .lcd-vu-lbl span { text-align: center; }
+        .lcd-segs { display: flex; gap: 1px; height: 12px; }
+        .lcd-seg { flex: 1; background: rgba(26, 34, 20, 0.15); border-radius: 1px; }
+        .lcd-seg.on { background: #1a2214; box-shadow: 0 0 1px rgba(26, 34, 20, 0.5); }
+        .lcd-data { display: flex; justify-content: space-between; align-items: flex-end; }
+        .lcd-blk { display: flex; flex-direction: column; }
+        .lcd-blk span.lbl { font-size: 10px; color: #3a4a30; line-height: 1; margin-bottom: 2px; }
+        .lcd-blk span.val { font-size: 18px; line-height: 1; letter-spacing: -1px;}
+        .lcd-ctr { display: flex; flex-direction: column; align-items: center; }
+        .lcd-ctr span.lbl { font-size: 10px; color: #3a4a30; line-height: 1; margin-bottom: 2px;}
+        .lcd-ctr span.val { font-size: 26px; line-height: 1; }
+
+        #content-left { width: 140px; }
+        #content-right { width: 140px; }
+        #p-leaderboard { display: none; }
+
+        @media (max-width: 999px) and (orientation: portrait) {
+            .game-arena { flex-direction: column; }
+            #content-left { display: flex; flex-direction: row; width: 100%; max-width: 720px; justify-content: space-between; align-items: stretch; height: 100px; gap: 10px; }
+            #content-right { flex-direction: row; width: 100%; max-width: 720px; justify-content: space-between; }
+            .lcd-panel { width: 100%; flex-direction: row; align-items: center; justify-content: space-between; }
+            .lcd-vu { border-bottom: none; border-right: 2px solid rgba(26, 34, 20, 0.3); padding-right: 15px; padding-bottom: 0; margin-bottom: 0; margin-right: 5px; flex: 1; }
+            .lcd-data { flex: 2; gap: 10px; justify-content: space-around; }
+            .info-box { flex: 1; justify-content: space-evenly; }
+            canvas.map-canvas-ext { height: 100%; width: auto; aspect-ratio: 1/1; margin: 0; }
+        }
+
+        body.fs-mode { padding: 0 !important; margin: 0 !important; background: #000 !important; height: 100vh !important; width: 100vw !important; display: flex !important; flex-direction: column !important; align-items: center !important; justify-content: center !important; overflow: hidden !important; }
+        body.fs-mode h2 { display: none !important; }
+        
+        @media (orientation: landscape) and ((hover: none) or (pointer: coarse)) {
+            body.fs-mode .game-arena { display: block; position: static; }
+            body.fs-mode .canvas-container { position: absolute !important; top: 50% !important; left: 50% !important; transform: translate(-50%, -50%) !important; height: 100vh !important; width: auto !important; max-width: calc(100vw - 340px) !important; aspect-ratio: 720 / 420 !important; border: none !important; border-radius: 0 !important; }
+            body.fs-mode .controls-container { position: absolute !important; bottom: 20px !important; left: 0 !important; right: 0 !important; width: 100vw !important; max-width: none !important; padding: 0 15px !important; z-index: 30 !important; }
+            body.fs-mode .left-col, body.fs-mode .right-col { width: 140px !important; }
+            body.fs-mode .m-btn { width: 65px !important; height: 65px !important; font-size: 24px !important; }
+            body.fs-mode .start-btn { width: 60px !important; height: 60px !important; font-size: 11px !important; }
+        }
+
+        @media (hover: hover) and (pointer: fine) {
+            .touch-only { display: none !important; }
+            .controls-container { justify-content: center; align-items: center; }
+            .left-col, .right-col { width: auto !important; }
+            .start-btn { margin-bottom: 0 !important; align-self: center; pointer-events: auto; }
+            .aux-row { flex-direction: row; width: auto; gap: 15px;}
+            
+            .game-arena { flex-direction: row; align-items: center; justify-content: center; height: auto; }
+            .safe-zone { display: flex; flex-direction: column; justify-content: space-between; height: 420px; }
+            #content-left { width: 160px; height: 100%; display: flex; flex-direction: column; justify-content: space-between; gap: 10px; }
+            #content-right { width: 160px; height: 100%; display: flex; flex-direction: column; gap: 10px; }
+            .lcd-panel { width: 100%; flex-shrink: 0; padding: 15px; height: auto; justify-content: flex-start;}
+            #p-leaderboard { display: flex; flex-direction: column; width: 100%; flex: 1; margin-top: 0; gap: 5px; justify-content: flex-start; font-size: 12px; overflow: hidden; }
+            #p-leaderboard .info-row { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.25; }
+            #pc-lcd-slot { display: flex; align-items: center; justify-content: center; justify-self: center; padding: 0 12px; }
+            #pc-lcd-slot .lcd-panel { width: 320px; padding: 10px 16px; border-width: 5px; }
+            #pc-lcd-slot .lcd-vu { padding-bottom: 6px; margin-bottom: 6px; }
+            #pc-lcd-slot .lcd-vu-lbl { font-size: 12px; }
+            #pc-lcd-slot .lcd-segs { height: 18px; gap: 2px; }
+            #pc-lcd-slot .lcd-blk span.lbl, #pc-lcd-slot .lcd-ctr span.lbl { font-size: 12px; margin-bottom: 3px; }
+            #pc-lcd-slot .lcd-blk span.val { font-size: 28px; }
+            #pc-lcd-slot .lcd-ctr span.val { font-size: 46px; }
+            
+            canvas.map-canvas-ext { width: 100%; aspect-ratio: 1/1; }
+
+            body.fs-mode { padding-bottom: 232px !important; }
+            body.fs-mode .game-arena { height: calc(100vh - 240px); max-width: none !important; gap: 28px; }
+            body.fs-mode .safe-zone { transform: scale(1.1); margin: 0 8px; }
+            body.fs-mode .canvas-container { position: relative !important; width: min(calc(100vw - 460px), calc((100vh - 252px) * 720 / 420)) !important; height: auto !important; max-width: calc(100vw - 460px) !important; max-height: calc(100vh - 252px) !important; aspect-ratio: 720 / 420 !important; border: 2px solid #333 !important; border-radius: 8px !important; box-shadow: 0 10px 40px rgba(0,0,0,0.8) !important; }
+            body.fs-mode .controls-container { 
+    position: absolute !important; 
+    bottom: 0px !important; 
+    height: 55px !important; 
+    width: 100vw !important; 
+    max-width: none !important; 
+    padding: 0 20px !important; 
+    display: flex !important; 
+    justify-content: center !important; 
+    align-items: center !important; 
+    z-index: 9999 !important; 
+    pointer-events: none !important; /* Deja que los clics traspasen los espacios vacíos */
+}
+            body.fs-mode .controls-container .aux-row { transform: scale(1.1); }
+
+body.fs-mode .controls-container .aux-btn {
+    pointer-events: auto !important; /* Obliga a que solo los botones atrapen el clic */
+    position: relative !important;
+    z-index: 10000 !important;
+}
+body.fs-mode #btn-fs {
+    display: none !important;
+}
+
+/* Failsafe: Fuerza el ocultamiento si JavaScript establece display: none en el menú principal */
+body.fs-mode .controls-container[style*="none"],
+body.fs-mode .pc-controls-panel[style*="none"] {
+    display: none !important;
+}
+body.fs-mode .controls-container + .controls-container { display: none !important; }
+        }
+
+        /* --- ESTILOS DEL PANEL DE CONTROLES PC (V2) --- */
+
+        /* --- ESTILOS DEL PANEL DE CONTROLES PC (V3 - Ubicación Ajustada) --- */
+        .pc-controls-panel {
+            display: grid;
+            grid-template-columns: 1fr auto 1fr;
+            align-items: center;
+            column-gap: 16px;
+            width: 100%;
+            max-width: 1060px;
+            background: linear-gradient(180deg, #1a1a1a 0%, #0a0a0a 100%);
+            border: 2px solid #333;
+            border-top: 1px solid #555;
+            border-radius: 8px;
+            padding: 10px 22px;
+            margin: 10px auto 10px auto; /* Centrado y con margen exacto debajo del canvas */
+            box-shadow: inset 0 2px 10px rgba(0,0,0,0.5), 0 5px 15px rgba(0,0,0,0.8);
+            z-index: 20;
+            font-family: 'Segoe UI', Tahoma, sans-serif;
+        }
+
+        /* Ocultar en táctiles y pantallas pequeñas */
+        @media (hover: none) or (pointer: coarse), (max-width: 999px) {
+            .pc-controls-panel { display: none !important; }
+        }
+
+        /* Modo Full Screen - Ubicado perfectamente entre el canvas y los botones inferiores sin solaparse */
+        body.fs-mode .pc-controls-panel {
+            display: grid !important;
+            grid-template-columns: 1fr auto 1fr !important;
+            align-items: center !important;
+            column-gap: 20px !important;
+            position: absolute !important;
+            bottom: 54px !important; /* Justo por encima de los botones inferiores */
+            left: 50% !important;
+            transform: translateX(-50%) scale(0.88) !important; /* Centrado horizontal exacto bajo el canvas */
+            transform-origin: center bottom !important;
+            width: min(1160px, 92vw) !important;
+            max-width: 92vw !important;
+            background: rgba(12, 12, 12, 0.95) !important;
+            border: 2px solid #444 !important;
+            border-radius: 6px !important;
+            padding: 10px 24px !important;
+            z-index: 40 !important;
+            box-shadow: 0 5px 25px rgba(0,0,0,0.95) !important;
+        }
+
+        body.fs-mode .pc-controls-panel .controls-guide h4 { font-size: 14px !important; margin-bottom: 6px !important; }
+        body.fs-mode .pc-controls-panel .controls-guide ul { font-size: 13px !important; line-height: 1.45 !important; }
+        body.fs-mode .pc-controls-panel .controls-guide li b { font-size: 12px !important; }
+        body.fs-mode .pc-controls-panel .pedal.brake { width: 70px !important; height: 88px !important; }
+        body.fs-mode .pc-controls-panel .pedal.accel { width: 50px !important; height: 112px !important; }
+        body.fs-mode .pc-controls-panel .pedal { font-size: 13px !important; padding-bottom: 8px !important; }
+        body.fs-mode #pc-lcd-slot .lcd-panel { width: 320px !important; padding: 10px 16px !important; border-width: 5px !important; }
+        body.fs-mode #pc-lcd-slot .lcd-vu-lbl { font-size: 12px !important; }
+        body.fs-mode #pc-lcd-slot .lcd-segs { height: 18px !important; }
+        body.fs-mode #pc-lcd-slot .lcd-blk span.lbl, body.fs-mode #pc-lcd-slot .lcd-ctr span.lbl { font-size: 12px !important; }
+        body.fs-mode #pc-lcd-slot .lcd-blk span.val { font-size: 28px !important; }
+        body.fs-mode #pc-lcd-slot .lcd-ctr span.val { font-size: 46px !important; }
+
+        .controls-guide { justify-self: start; text-align: left; }
+        .controls-guide h4 { margin: 0 0 6px 0; color: #7da5ff; font-size: 14px; letter-spacing: 1.4px; text-transform: uppercase; text-shadow: 0 1px 2px #000; }
+        .controls-guide ul { margin: 0; padding-left: 0; font-size: 13px; line-height: 1.45; color: #aaa; list-style: none; }
+        .controls-guide li { margin-bottom: 4px; }
+        .controls-guide li b { color: #fff; background: #222; padding: 2px 6px; border-radius: 3px; border: 1px solid #444; font-size: 12px; margin-right: 4px; box-shadow: 0 1px 2px rgba(0,0,0,0.5); }
+        .controls-guide li.note { color: #f39c12; margin-top: 5px; font-style: normal; font-weight: bold; border-top: 1px dashed #444; padding-top: 5px; }
+
+        .pedals-display { justify-self: end; display: flex; gap: 22px; align-items: flex-end; padding-left: 24px; border-left: 2px solid #333; margin-left: 0; }
+        
+        .pedal {
+            position: relative;
+            background: linear-gradient(to bottom, #333, #111);
+            border: 2px solid #555;
+            border-bottom: 4px solid #111;
+            border-radius: 4px 4px 2px 2px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-end;
+            padding-bottom: 8px;
+            font-weight: bold;
+            font-size: 13px;
+            color: #888;
+            transition: all 0.08s ease-out;
+            box-shadow: 0 5px 10px rgba(0,0,0,0.7), inset 0 1px 2px rgba(255,255,255,0.2);
+        }
+        
+        .pedal.brake { width: 70px; height: 88px; }
+        .pedal.accel { width: 50px; height: 112px; border-radius: 3px 3px 2px 2px; }
+        
+        .pedal-grip {
+            position: absolute;
+            top: 5px;
+            width: 70%;
+            height: calc(100% - 25px);
+            background: repeating-linear-gradient(0deg, transparent, transparent 3px, rgba(0,0,0,0.6) 3px, rgba(0,0,0,0.6) 5px);
+            opacity: 0.8;
+        }
+
+        /* Iluminación Neutra al Presionar */
+        .pedal.active {
+            background: linear-gradient(to bottom, #eee, #aaa);
+            border-color: #fff;
+            border-bottom: 2px solid #666;
+            color: #000;
+            transform: translateY(2px);
+            box-shadow: 0 0 15px rgba(255, 255, 255, 0.5), inset 0 -2px 5px rgba(0,0,0,0.3);
+        }
+        .pedal.active .pedal-grip { opacity: 0.3; }
+
+        /* ========================================= */
+        /* MANUAL DEL USUARIO (#about-screen)        */
+        /* ========================================= */
+        #about-screen {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: rgba(5, 5, 5, 0.96);
+            color: #f0f0f0;
+            padding: 16px;
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100vh;
+            z-index: 9999;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            text-align: left;
+        }
+        .manual-shell {
+            width: 100%;
+            max-width: 960px;
+            height: 90vh;
+            max-height: 760px;
+            background: #0e0e0e;
+            border: 3px solid #5a738c;
+            border-radius: 8px;
+            box-shadow: 0 15px 45px rgba(0,0,0,0.95);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        .manual-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            background: #141414;
+            border-bottom: 3px solid #d32f2f;
+            padding: 12px 20px;
+        }
+        .manual-brand {
+            font-family: 'Teko', sans-serif;
+            font-size: 32px;
+            font-weight: 700;
+            letter-spacing: 1.5px;
+            color: #fff;
+            line-height: 1;
+            margin: 0;
+        }
+        .manual-brand span { color: #d32f2f; font-style: italic; }
+        .manual-lang-switch { display: flex; gap: 8px; }
+        .manual-lang-btn {
+            background: #1c1c1c;
+            color: #bbb;
+            border: 2px solid #444;
+            border-radius: 5px;
+            padding: 4px 16px !important;
+            font-size: 20px !important;
+            cursor: pointer;
+            transition: all 0.12s;
+        }
+        .manual-lang-btn.active {
+            background: #d32f2f;
+            color: #fff;
+            border-color: #ff5252;
+        }
+        .manual-tabs {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            background: #111;
+            padding: 10px 16px;
+            border-bottom: 1px solid #2b2b2b;
+        }
+        .manual-tab-btn {
+            background: #1b1b1b;
+            color: #ccc;
+            border: 1px solid #3a3a3a;
+            border-radius: 5px;
+            padding: 4px 14px !important;
+            font-size: 19px !important;
+            cursor: pointer;
+            transition: all 0.12s;
+        }
+        .manual-tab-btn:hover { border-color: #5c94fc; color: #fff; }
+        .manual-tab-btn.active {
+            background: #1e3d59;
+            border-color: #5c94fc;
+            color: #ffcc00;
+        }
+        .manual-body {
+            flex: 1;
+            overflow-y: auto;
+            padding: 22px 26px;
+            line-height: 1.55;
+            font-size: 14.5px;
+            color: #d8d8d8;
+        }
+        .manual-body::-webkit-scrollbar { width: 8px; }
+        .manual-body::-webkit-scrollbar-track { background: #111; }
+        .manual-body::-webkit-scrollbar-thumb { background: #444; border-radius: 4px; }
+        .manual-lang-block { display: none; }
+        .manual-lang-block.active { display: block; }
+        .manual-section { display: none; }
+        .manual-section.active { display: block; }
+        .manual-section h3 {
+            margin: 0 0 12px 0;
+            color: #ffcc00;
+            font-size: 28px !important;
+            border-bottom: 1px solid #2e2e2e;
+            padding-bottom: 4px;
+            text-transform: uppercase;
+        }
+        .manual-section h4 {
+            margin: 16px 0 6px 0;
+            color: #7da5ff;
+            font-size: 15px;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            font-family: 'Segoe UI', Tahoma, sans-serif;
+        }
+        .manual-section p { margin: 0 0 10px 0; }
+        .manual-section ul { margin: 6px 0 12px 0; padding-left: 20px; }
+        .manual-section li { margin-bottom: 7px; }
+        .manual-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 12px;
+            margin: 10px 0 14px 0;
+        }
+        .manual-card {
+            background: #151515;
+            border: 1px solid #2f2f2f;
+            border-left: 3px solid #d32f2f;
+            border-radius: 5px;
+            padding: 12px 14px;
+        }
+        .manual-card.blue { border-left-color: #5c94fc; }
+        .manual-card.gold { border-left-color: #ffcc00; }
+        .manual-card strong { color: #fff; }
+        .manual-kbd {
+            display: inline-block;
+            background: #232323;
+            color: #fff;
+            border: 1px solid #555;
+            border-radius: 4px;
+            padding: 1px 7px;
+            font-family: monospace;
+            font-size: 13px;
+            font-weight: bold;
+            margin: 0 2px;
+        }
+        .manual-tip {
+            background: rgba(255, 204, 0, 0.08);
+            border: 1px solid rgba(255, 204, 0, 0.35);
+            border-radius: 6px;
+            padding: 11px 14px;
+            margin-top: 12px;
+            color: #f5e6a8;
+        }
+        .manual-footer {
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+            background: #141414;
+            border-top: 1px solid #2b2b2b;
+            padding: 12px 20px;
+        }
+        #btn-about-close {
+            padding: 6px 34px !important;
+            background: #d32f2f;
+            color: #fff;
+            border: 2px solid #ff5252;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 22px !important;
+        }
+        #btn-about-close:hover { background: #e53935; border-color: #fff; }
+        @media (max-width: 650px) {
+            .manual-shell { height: 94vh; }
+            .manual-body { padding: 14px 16px; font-size: 13.5px; }
+            .manual-brand { font-size: 26px; }
+            .manual-tab-btn { font-size: 17px !important; padding: 3px 10px !important; }
+        }
+        #p-leaderboard { gap: 2px; padding: 6px 10px; font-size: 11px; }
+        #p-leaderboard .info-row { line-height: 1.15; }
+        @media (hover: hover) and (pointer: fine) {
+            body.fs-mode #zone-right { transform: none; height: calc(100vh - 252px); max-height: 680px; }
+            body.fs-mode #content-right { width: 185px; height: 100%; }
+            body.fs-mode #p-leaderboard { font-size: 12.5px; padding: 8px 12px; gap: 3px; justify-content: flex-start; }
+            body.fs-mode #p-leaderboard .info-row { line-height: 1.22; }
+        }
+        #p-leaderboard .info-row.highlight { color: #ffcc00; }
+        #p-leaderboard .lb-divider {
+            width: 100%;
+            height: 1px;
+            background: #fc0;
+            opacity: 0.7;
+            margin: 1px 0;
+            flex-shrink: 0;
+        }
+        #champ-mode-screen.active {
+            display: flex !important;
+            justify-content: center;
+            align-items: center;
+            width: 100%;
+            height: 100%;
+        }
+    </style>
+<style>
+    body.ff-blocked {
+        overflow: hidden !important;
+        background: #080808 !important;
+    }
+    body.ff-blocked > *:not(#ff-blocker) {
+        display: none !important;
+        pointer-events: none !important;
+    }
+    #ff-blocker {
+        display: none;
+        position: fixed;
+        inset: 0;
+        z-index: 999999;
+        background: radial-gradient(circle at center, #181818 0%, #050505 100%);
+        color: #ffffff;
+        font-family: monospace, sans-serif;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        padding: 24px;
+        box-sizing: border-box;
+    }
+    body.ff-blocked #ff-blocker {
+        display: flex !important;
+    }
+    .ff-box {
+        max-width: 540px;
+        background: rgba(15, 15, 15, 0.96);
+        border: 2px solid #d80000;
+        border-radius: 8px;
+        padding: 32px 28px;
+        box-shadow: 0 0 35px rgba(216, 0, 0, 0.35);
+    }
+    .ff-title {
+        color: #ff2a2a;
+        font-size: 22px;
+        font-weight: bold;
+        letter-spacing: 2px;
+        margin: 0 0 18px 0;
+        text-transform: uppercase;
+    }
+    .ff-msg {
+        font-size: 14px;
+        line-height: 1.6;
+        color: #e0e0e0;
+        margin: 0 0 14px 0;
+    }
+    .ff-msg b {
+        color: #ffcc00;
+    }
+    .ff-divider {
+        height: 1px;
+        background: #333;
+        margin: 18px 0;
+    }
+    #controls-screen.active {
+        display: flex !important;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        height: 100%;
+    }
+    .ctrl-box {
+        background: rgba(10, 10, 10, 0.96);
+        border: 2px solid #555;
+        border-radius: 6px;
+        padding: 20px 26px;
+        width: 560px;
+        max-width: 94vw;
+        margin-top: 48px;
+        z-index: 10;
+        color: #f0f0f0;
+        font-family: 'Segoe UI', Tahoma, sans-serif;
+    }
+    .ctrl-status {
+        font-size: 12px;
+        font-weight: bold;
+        letter-spacing: 0.6px;
+        padding: 7px 10px;
+        margin-bottom: 12px;
+        border-radius: 4px;
+        background: #181818;
+        border: 1px solid #333;
+        text-align: center;
+        color: #aaa;
+    }
+    .ctrl-status.connected {
+        border-color: #2e7d32;
+        color: #66bb6a;
+    }
+    .ctrl-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 13px;
+    }
+    .ctrl-table th {
+        color: #ffcc00;
+        font-size: 12px;
+        letter-spacing: 1px;
+        text-transform: uppercase;
+        padding: 6px 8px;
+        border-bottom: 1px solid #333;
+    }
+    .ctrl-table td {
+        padding: 5px 6px;
+        border-bottom: 1px solid #222;
+        vertical-align: middle;
+    }
+    .ctrl-table td:first-child {
+        text-align: left;
+        font-weight: bold;
+        color: #ddd;
+    }
+    .ctrl-bind-btn {
+        width: 100%;
+        padding: 6px 8px;
+        background: #1b1b1b;
+        color: #fff;
+        border: 1px solid #444;
+        border-radius: 4px;
+        font-family: monospace;
+        font-size: 12px;
+        font-weight: bold;
+        cursor: pointer;
+        transition: all 0.12s;
+    }
+    .ctrl-bind-btn:hover {
+        border-color: #ff5252;
+        background: #262626;
+    }
+    .ctrl-bind-btn.listening {
+        background: #9a0007;
+        border-color: #ffcc00;
+        color: #ffcc00;
+    }
+    .ctrl-actions {
+        display: flex;
+        justify-content: center;
+        gap: 14px;
+        margin-top: 16px;
+    }
+</style>
+<style id="hud-chassis-b-styles">
+    /* Permitir clics al HUD integrado durante pista sin interferir con pantallas/modales de #game-ui */
+    #game-ui { pointer-events: none; }
+    #game-ui .screen.active,
+    #game-ui .screen[style*="flex"],
+    #game-ui .screen[style*="block"] { pointer-events: auto; }
+
+    /* Por defecto (móvil / pantallas < 1000px): el contenedor del bastidor es transparente al layout */
+    .hud-chassis { display: contents; }
+    .minimap-section { display: contents; }
+    .minimap-label { display: none; }
+    #pc-actions-slot { display: none; }
+
+    /* =========================================================
+       OPCIÓN B — BASTIDOR PERIMETRAL COMPLETO (ESCRITORIO PC)
+       ========================================================= */
+    @media (hover: hover) and (pointer: fine) and (min-width: 1000px) {
+        body {
+            background: #040507;
+        }
+
+        /* Ocultar fila flotante legacy en escritorio >=1000px (los botones viven en #pc-actions-slot) */
+        .controls-container,
+        body.fs-mode .controls-container {
+            display: none !important;
+        }
+
+        /* Bastidor maestro continuo que engloba laterales, canvas y consola inferior */
+        .hud-chassis {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            padding: 8px;
+            margin: 4px auto 8px auto;
+            width: fit-content;
+            max-width: calc(100vw - 20px);
+            background: #0c0e12;
+            border: 1px solid #2a303b;
+            border-radius: 7px;
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.92), inset 0 1px 0 rgba(255, 255, 255, 0.03);
+            position: relative;
+            z-index: 20;
+        }
+
+        /* Ocultar el bastidor cuando no hay sesión de pista activa */
+        .hud-chassis:not(:has(#canvas[style*="block"])) {
+            display: none !important;
+        }
+
+        /* Fila superior: panel izquierdo + canvas central + leaderboard derecho al mismo alto exacto */
+        .hud-chassis .game-arena {
+            display: flex;
+            flex-direction: row;
+            align-items: stretch;
+            justify-content: center;
+            gap: 8px;
+            width: 100%;
+            max-width: none;
+            height: auto;
+        }
+
+        .hud-chassis .canvas-container {
+            border: 1px solid #191d24;
+            border-radius: 3px;
+            box-shadow: none;
+            margin: 0;
+        }
+
+        /* Paneles laterales anclados exactamente al alto del canvas (el contenido interno no estira la fila) */
+        .hud-chassis .safe-zone {
+            position: relative;
+            flex-shrink: 0;
+            height: auto;
+            align-self: stretch;
+            transform: none !important;
+            margin: 0 !important;
+            display: block;
+        }
+
+        .hud-chassis #zone-left {
+            width: 170px;
+        }
+
+        .hud-chassis #zone-right {
+            width: 190px;
+        }
+
+        /* Módulo lateral izquierdo unificado */
+        .hud-chassis #content-left {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            background: #090a0d;
+            border: 1px solid #191d24;
+            border-radius: 4px;
+            padding: 10px 8px;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-start;
+            gap: 0;
+            overflow: hidden;
+        }
+
+        .hud-chassis #content-left .info-box {
+            background: transparent;
+            border: none;
+            border-bottom: 1px solid #191d24;
+            border-radius: 0;
+            box-shadow: none;
+            padding: 6px 6px 10px 6px;
+            margin-bottom: 8px;
+            flex-shrink: 0;
+        }
+
+        .hud-chassis #content-left .info-box .title {
+            border-bottom: 1px solid #191d24;
+            padding-bottom: 4px;
+            margin-bottom: 4px;
+            letter-spacing: 0.8px;
+        }
+
+        .hud-chassis .minimap-section {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            flex: 1;
+            min-height: 0;
+            width: 100%;
+            padding: 2px 6px 2px 6px;
+            gap: 8px;
+        }
+
+        .hud-chassis .minimap-label {
+            display: block;
+            align-self: flex-start;
+            width: 100%;
+            color: #5c94fc;
+            font-family: monospace;
+            font-size: 10px;
+            font-weight: bold;
+            letter-spacing: 0.8px;
+            text-transform: uppercase;
+            border-bottom: 1px solid #191d24;
+            padding-bottom: 4px;
+            flex-shrink: 0;
+        }
+
+        .hud-chassis canvas.map-canvas-ext {
+            width: 100%;
+            max-width: 146px;
+            max-height: 100%;
+            aspect-ratio: 1 / 1;
+            background: #0d0f13;
+            border: 1px solid #191d24;
+            border-radius: 4px;
+            box-shadow: none;
+            margin: auto 0;
+        }
+
+        /* Módulo lateral derecho unificado (Leaderboard) */
+        .hud-chassis #content-right {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            background: #090a0d;
+            border: 1px solid #191d24;
+            border-radius: 4px;
+            padding: 8px 6px;
+            gap: 0;
+            overflow: hidden;
+        }
+
+        .hud-chassis #p-leaderboard {
+            background: transparent;
+            border: none;
+            border-radius: 0;
+            box-shadow: none;
+            padding: 4px 6px;
+            height: 100%;
+            overflow-y: auto;
+            scrollbar-width: thin;
+            scrollbar-color: #363f4e #090a0d;
+        }
+
+        .hud-chassis #p-leaderboard .title {
+            border-bottom: 1px solid #191d24;
+            padding-bottom: 4px;
+            margin-bottom: 4px;
+        }
+
+        /* Consola inferior de ancho completo (4 compartimentos integrados) */
+        .hud-chassis .pc-controls-panel {
+            position: static !important;
+            top: auto !important;
+            bottom: auto !important;
+            left: auto !important;
+            right: auto !important;
+            transform: none !important;
+            width: 100% !important;
+            max-width: none !important;
+            margin: 0 !important;
+            padding: 10px 18px !important;
+            background: #090a0d !important;
+            border: 1px solid #191d24 !important;
+            border-radius: 4px !important;
+            box-shadow: none !important;
+            display: grid !important;
+            grid-template-columns: 2fr auto 1fr 1fr !important;
+            align-items: center !important;
+            column-gap: 0 !important;
+        }
+
+        .hud-chassis .pc-controls-panel .controls-guide {
+            justify-self: start;
+            width: 100%;
+            padding-right: 18px;
+        }
+
+        .hud-chassis #pc-lcd-slot {
+            padding: 0 24px;
+            border-left: 1px solid #191d24;
+            border-right: 1px solid #191d24;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .hud-chassis .pc-controls-panel .pedals-display {
+            justify-self: stretch;
+            width: 100%;
+            padding: 0 18px;
+            border-left: none;
+            border-right: 1px solid #191d24;
+            height: 100%;
+            align-items: flex-end;
+            justify-content: center;
+            gap: 18px;
+        }
+
+        .hud-chassis #pc-actions-slot {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            justify-self: stretch;
+            width: 100%;
+            padding: 0 8px 0 18px;
+            height: 100%;
+        }
+
+        .hud-chassis #pc-actions-slot .aux-row {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            width: 136px;
+            transform: none !important;
+        }
+
+        .hud-chassis #pc-actions-slot .aux-btn {
+            height: 30px;
+            flex: none;
+            width: 100%;
+            border-radius: 4px;
+            font-size: 13px;
+            font-weight: bold;
+            letter-spacing: 0.8px;
+            box-shadow: none;
+            transition: background 0.12s, border-color 0.12s;
+        }
+
+        .hud-chassis #pc-actions-slot #btn-pause {
+            background: #222730;
+            border: 1px solid #555f70;
+            color: #f0f2f5;
+        }
+
+        .hud-chassis #pc-actions-slot #btn-pause:hover,
+        .hud-chassis #pc-actions-slot #btn-pause.active {
+            background: #333b49;
+            border-color: #8896ad;
+        }
+
+        .hud-chassis #pc-actions-slot #btn-fs {
+            background: #1a3048;
+            border: 1px solid #3b6b9a;
+            color: #e6f0ff;
+        }
+
+        .hud-chassis #pc-actions-slot #btn-ingame-back {
+            background: #a51c1c !important;
+            border: 1px solid #e14b4b !important;
+            color: #ffffff;
+        }
+
+        .hud-chassis #pc-actions-slot #btn-ingame-back:hover {
+            background: #c62828 !important;
+            border-color: #ff6e6e !important;
+        }
+
+        /* =========================================================
+           MODO FULL SCREEN (PC) — BASTIDOR CENTRADO SIN SOLAPES
+           ========================================================= */
+        body.fs-mode {
+            padding: 10px !important;
+            background: #040507 !important;
+            justify-content: center !important;
+            align-items: center !important;
+        }
+
+        body.fs-mode .hud-chassis {
+            margin: 0 auto !important;
+            max-width: calc(100vw - 20px) !important;
+            max-height: calc(100vh - 20px) !important;
+        }
+
+        body.fs-mode .hud-chassis .game-arena {
+            height: auto !important;
+            gap: 8px !important;
+            align-items: stretch !important;
+        }
+
+        body.fs-mode .hud-chassis .canvas-container {
+            width: min(calc(100vw - 426px), calc((100vh - 186px) * 720 / 420)) !important;
+            height: auto !important;
+            max-width: calc(100vw - 426px) !important;
+            max-height: calc(100vh - 186px) !important;
+            aspect-ratio: 720 / 420 !important;
+            border: 1px solid #191d24 !important;
+            border-radius: 3px !important;
+            box-shadow: none !important;
+        }
+
+        body.fs-mode .hud-chassis #zone-left {
+            width: 175px !important;
+            height: auto !important;
+            max-height: none !important;
+            transform: none !important;
+        }
+
+        body.fs-mode .hud-chassis #zone-right {
+            width: 195px !important;
+            height: auto !important;
+            max-height: none !important;
+            transform: none !important;
+        }
+
+        body.fs-mode .hud-chassis #content-left,
+        body.fs-mode .hud-chassis #content-right {
+            width: 100% !important;
+            height: 100% !important;
+        }
+
+        /* Anular completamente la regla legacy de body.fs-mode .pc-controls-panel */
+        body.fs-mode .hud-chassis .pc-controls-panel {
+            position: static !important;
+            top: auto !important;
+            bottom: auto !important;
+            left: auto !important;
+            right: auto !important;
+            transform: none !important;
+            transform-origin: center center !important;
+            width: 100% !important;
+            max-width: none !important;
+            margin: 0 !important;
+            padding: 10px 22px !important;
+            background: #090a0d !important;
+            border: 1px solid #191d24 !important;
+            border-radius: 4px !important;
+            box-shadow: none !important;
+            display: grid !important;
+            grid-template-columns: 2fr auto 1fr 1fr !important;
+            align-items: center !important;
+            column-gap: 0 !important;
+            z-index: 20 !important;
+        }
+
+        body.fs-mode .hud-chassis .pc-controls-panel[style*="none"] {
+            display: none !important;
+        }
+
+        body.fs-mode .hud-chassis #pc-actions-slot .aux-row {
+            gap: 10px;
+            width: 144px;
+        }
+
+        body.fs-mode .hud-chassis #pc-actions-slot .aux-btn {
+            height: 38px;
+        }
+
+        body.fs-mode .hud-chassis .pc-controls-panel .pedal.brake {
+            width: 64px !important;
+            height: 80px !important;
+        }
+
+        body.fs-mode .hud-chassis .pc-controls-panel .pedal.accel {
+            width: 46px !important;
+            height: 102px !important;
+        }
+
+        body.fs-mode .hud-chassis #pc-lcd-slot .lcd-panel {
+            width: 310px !important;
+            padding: 8px 14px !important;
+            border-width: 4px !important;
+        }
+
+        body.fs-mode .hud-chassis #pc-lcd-slot .lcd-blk span.val {
+            font-size: 26px !important;
+        }
+
+        body.fs-mode .hud-chassis #pc-lcd-slot .lcd-ctr span.val {
+            font-size: 42px !important;
+        }
+    }
+</style>
+</head>
+<body>
+
+<div id="ff-blocker">
+    <div class="ff-box">
+        <div class="ff-title">BROWSER NOT SUPPORTED / NAVEGADOR NO COMPATIBLE</div>
+        <p class="ff-msg">
+            This browser is not supported by this game.<br>
+            Please open this game using <b>Microsoft Edge</b> or <b>Google Chrome</b>.
+        </p>
+        <div class="ff-divider"></div>
+        <p class="ff-msg">
+            Este navegador no es compatible con este juego.<br>
+            Por favor, abre el juego desde <b>Microsoft Edge</b> o <b>Google Chrome</b>.
+        </p>
+    </div>
+</div>
+
+<script>
+    (function() {
+        const ua = navigator.userAgent || '';
+        const isMobile = /Android|iPhone|iPad|iPod|Mobi/i.test(ua) || (navigator.maxTouchPoints > 1 && /Macintosh/i.test(ua));
+        const isFirefox = /firefox|fxios/i.test(ua);
+
+        // Lista blanca en escritorio (Windows / macOS / Linux): solo Edge y Chrome
+        const isEdge = /Edg\//i.test(ua);
+        const isChrome = /Chrome\//i.test(ua) && !/Edg\/|OPR\/|Opera|Vivaldi|YaBrowser|SamsungBrowser/i.test(ua);
+
+        const blocked = isMobile ? isFirefox : !(isEdge || isChrome);
+
+        if (blocked) {
+            document.body.classList.add('ff-blocked');
+            window.isBrowserBlocked = true;
+        }
+    })();
+</script>
+
+<div id="game-ui">
+    <div id="background-layer"></div>
+    
+    <div id="splash-screen" class="screen active">
+        <ul id="lang-list">
+            <li class="lang-option selected" data-lang="en">ENGLISH</li>
+            <li class="lang-option" data-lang="es">ESPAÑOL</li>
+            <li id="btn-about" style="font-size: 25px; font-family: 'Teko', sans-serif; font-weight: 600; letter-spacing: 1px; cursor: pointer;">USER MANUAL / MANUAL DEL USUARIO</li>
+        </ul>
+        <div class="splash-credits">
+            <div>© 2026 F1Therapy</div>
+            <a href="https://www.youtube.com/@f1therapy" target="_blank" rel="noopener noreferrer">https://www.youtube.com/@f1therapy</a>
+        </div>
+    </div>
+
+    <!-- PANTALLA MANUAL DEL USUARIO -->
+    <div id="about-screen" class="screen">
+        <div class="manual-shell">
+            <div class="manual-header">
+                <div class="manual-brand">F1 <span>REDLINE</span> — <span id="manual-header-sub" style="color:#ffcc00; font-style:normal;">USER MANUAL</span></div>
+                <div class="manual-lang-switch">
+                    <button type="button" class="manual-lang-btn active" data-mlang="en" onclick="manualSetLang('en')">ENGLISH</button>
+                    <button type="button" class="manual-lang-btn" data-mlang="es" onclick="manualSetLang('es')">ESPAÑOL</button>
+                </div>
+            </div>
+
+            <div class="manual-tabs" id="manual-tabs-en">
+                <button type="button" class="manual-tab-btn active" data-mtab="intro" onclick="manualSetTab('intro')">INTRO</button>
+                <button type="button" class="manual-tab-btn" data-mtab="modes" onclick="manualSetTab('modes')">1. GAME MODES</button>
+                <button type="button" class="manual-tab-btn" data-mtab="controls" onclick="manualSetTab('controls')">2. CONTROLS</button>
+                <button type="button" class="manual-tab-btn" data-mtab="driving" onclick="manualSetTab('driving')">3. DRIVING GUIDE</button>
+                <button type="button" class="manual-tab-btn" data-mtab="setup" onclick="manualSetTab('setup')">4. CAR SETUP</button>
+                <button type="button" class="manual-tab-btn" data-mtab="pits" onclick="manualSetTab('pits')">5. PIT STOPS &amp; HUD</button>
+                <button type="button" class="manual-tab-btn" data-mtab="credits" onclick="manualSetTab('credits')">6. CREDITS</button>
+            </div>
+            <div class="manual-tabs" id="manual-tabs-es" style="display:none;">
+                <button type="button" class="manual-tab-btn active" data-mtab="intro" onclick="manualSetTab('intro')">INTRO</button>
+                <button type="button" class="manual-tab-btn" data-mtab="modes" onclick="manualSetTab('modes')">1. MODOS DE JUEGO</button>
+                <button type="button" class="manual-tab-btn" data-mtab="controls" onclick="manualSetTab('controls')">2. CONTROLES</button>
+                <button type="button" class="manual-tab-btn" data-mtab="driving" onclick="manualSetTab('driving')">3. CONDUCCIÓN</button>
+                <button type="button" class="manual-tab-btn" data-mtab="setup" onclick="manualSetTab('setup')">4. GARAGE (SETUP)</button>
+                <button type="button" class="manual-tab-btn" data-mtab="pits" onclick="manualSetTab('pits')">5. BOXES Y TABLERO</button>
+                <button type="button" class="manual-tab-btn" data-mtab="credits" onclick="manualSetTab('credits')">6. CRÉDITOS</button>
+            </div>
+
+            <div class="manual-body">
+                <!-- ==================== ENGLISH ==================== -->
+                <div id="manual-lang-en" class="manual-lang-block active">
+                    <div class="manual-section active" data-msec="intro">
+                        <h3>F1 Redline — Prologue</h3>
+                        <h4>Conception &amp; Philosophy</h4>
+                        <p><strong>F1 Redline</strong> is built around a focused premise: combining the classic look of 1980s and 1990s arcade racing games with a realistic, challenging physics engine designed to raise the level of adrenaline and excitement through every corner. Rather than a simplified arcade racer, it recreates the full 1991 Formula 1 season — 13 teams, 26 drivers, and all 16 official circuits— demanding real braking modulation, grip management, gearing awareness, and race strategy.</p>
+
+                        <h4>Physics &amp; AI Fidelity</h4>
+                        <p>Car behavior is computed in real time through a mechanical and aerodynamic model:</p>
+                        <ul>
+                            <li><strong>Aerodynamics &amp; Braking:</strong> Downforce scales with speed, governing cornering stability and peak braking capacity. As speed drops, aerodynamic grip fades and excessive brake pressure triggers wheel lock-up.</li>
+                            <li><strong>Tyre &amp; Traction Model:</strong> Available grip is shared elliptically between longitudinal (acceleration/braking) and lateral (cornering) loads, factoring in progressive tyre wear and temporary grip loss after running off-track.</li>
+                            <li><strong>Drivetrain &amp; Slipstream:</strong> 6-speed gearbox with configurable final drive, torque curve, real rev-limiting, and aerodynamic drag reduction when drafting behind another car.</li>
+                            <li><strong>Autonomous Opponents:</strong> The 25 rival cars are not on rails; each car derives its own gearing and aero setup for every circuit, computes braking and cornering speed plans, manages tyre degradation, pits for fresh tyres, and executes overtakes.</li>
+                        </ul>
+
+                        <div class="manual-grid">
+                            <div class="manual-card blue">
+                                <strong>VISUAL ENGINE</strong><br>
+                                Graphics are driven by a scanline pseudo-3D HTML5 Canvas renderer with frame interpolation for smooth motion. Player cars are rendered from dynamic SVG vector artwork tailored to each 1991 constructor, paired with parallax horizons, particle effects (high-speed floor sparks and downshift exhaust flames), a live minimap, and a period-inspired LCD instrument cluster.
+                            </div>
+                            <div class="manual-card gold">
+                                <strong>SOUND SYNTHESIS</strong><br>
+                                All vehicle audio is generated in real time via procedural synthesis (Web Audio API) rather than static loops. The engine models the distinct harmonic ratios and rev limits of the 1991 naturally aspirated <strong>V8, V10, and V12</strong> architectures, layered with shift and downshift exhaust pops, aerodynamic wind rush, tyre slip scrub, and off-track surface noise.
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="manual-section" data-msec="modes">
+                        <h3>Game Modes &amp; Options</h3>
+                        <p>F1 Redline recreates the complete 1991 Formula 1 season with 13 teams, 26 drivers, and all 16 circuits. Choose your preferred way to race from the Main Menu:</p>
+                        <div class="manual-grid">
+                            <div class="manual-card blue">
+                                <strong>FREE PRACTICE</strong><br>
+                                Open track with no opponents and unlimited laps. Ideal for learning corners, testing different car setups, and improving your best lap time. Pressing <strong>BACK</strong> returns straight to the Garage.
+                            </div>
+                            <div class="manual-card">
+                                <strong>GRAND PRIX</strong><br>
+                                A full race weekend on any circuit you choose. Includes <strong>Car Setup</strong>, <strong>Qualifying</strong>, and a full <strong>Race</strong> against 25 opponents.
+                            </div>
+                            <div class="manual-card gold">
+                                <strong>CHAMPIONSHIP</strong><br>
+                                The complete 16-round 1991 World Championship, from Phoenix to Adelaide. The top 6 finishers in each race score classic points: <strong>10 - 6 - 4 - 3 - 2 - 1</strong>. You can save your progress between rounds via <strong>SAVE GAME</strong> (exports a <code>.json</code> file) and resume later from <strong>Championship → Continue</strong>. Finish first overall after Round 16 to become World Champion.
+                            </div>
+                        </div>
+                        <h4>Qualifying Rules</h4>
+                        <ul>
+                            <li>You run alone on track for <strong>2 laps</strong>: Lap 1 is your <strong>Warm Up Lap</strong> (no tyre wear, <code>TIRES: --</code>), and <strong>Lap 2</strong> sets your official qualifying time.</li>
+                            <li>Your lap time determines your starting grid position among all 26 cars.</li>
+                            <li>Qualifying can only be run once per race weekend. If you skip it or retire early, you start from the back of the grid (26th).</li>
+                        </ul>
+                        <h4>Game Options</h4>
+                        <ul>
+                            <li><strong>Difficulty:</strong> <em>Rookie</em> (forgiving opponent pace in corners, straights, and qualifying), <em>Advanced</em> (intermediate step with stronger cornering and straight-line speed), <em>Pro</em> (competitive benchmark pace with full top speed), and <em>Expert</em> (maximum physical pace and late braking).</li>
+
+                            <li><strong>Race Laps:</strong> Choose between 5, 10, or 15 laps per race.</li>
+                            <li><strong>Speed Units:</strong> Switch between <strong>KM/H (KPH)</strong> and <strong>MPH</strong>.</li>
+                            <li><strong>Controls / Joystick:</strong> Remap keyboard keys and USB gamepad buttons/axes, or restore defaults.</li>
+                        </ul>
+                        <div class="manual-tip">
+                            <strong>Retiring from a race:</strong> In Grand Prix mode, retiring returns you to the Main Menu. In Championship mode, retiring counts as a DNF (0 points) and advances the season to the next round.
+                        </div>
+                    </div>
+
+                    <div class="manual-section" data-msec="controls">
+                        <h3>Controls (PC, Joystick &amp; Mobile)</h3>
+                        <div class="manual-grid">
+                            <div class="manual-card blue">
+                                <strong>PC KEYBOARD (DEFAULT)</strong>
+                                <ul>
+                                                                        <li><span class="manual-kbd">↑</span> — Accelerate</li>
+                                    <li><span class="manual-kbd">↓</span> — Brake</li>
+                                    <li><span class="manual-kbd">←</span> <span class="manual-kbd">→</span> — Steer Left / Right</li>
+                                    <li><span class="manual-kbd">Num 0</span> — Gear Up (Manual)</li>
+                                    <li><span class="manual-kbd">Num 1</span> — Gear Down (Manual)</li>
+
+                                                                        <li><span class="manual-kbd">P</span> — Pause / Resume</li>
+                                    <li><span class="manual-kbd">F</span> — Full Screen</li>
+                                    <li>Customize <strong>Keyboard</strong> bindings in <strong>Options → Controls / Joystick</strong>. Bindings save automatically; press <span class="manual-kbd">ESC</span> to cancel or use <strong>Reset Default</strong>.</li>
+                                </ul>
+                            </div>
+                            <div class="manual-card gold">
+                                <strong>USB JOYSTICK / GAMEPAD</strong>
+                                <ul>
+                                    <li>Plug in any standard USB controller and press any button so the browser detects it.</li>
+                                    <li>Supports analog axes, D-pad steering, buttons for gas/brake, manual gears, pause, and full screen.</li>
+                                    <li>Customize <strong>Joystick</strong> bindings in <strong>Options → Controls / Joystick</strong>. Bindings save automatically; press <span class="manual-kbd">ESC</span> to cancel or use <strong>Reset Default</strong>.</li>
+                                </ul>
+                            </div>
+
+                            <div class="manual-card">
+                                <strong>TOUCHSCREEN (MOBILE / TABLET)</strong>
+                                <ul>
+                                    <li><strong>◄ / ►</strong> — Steer Left / Right</li>
+                                                                        <li><strong>▲ GAS</strong> — Accelerate</li>
+                                    <li><strong>▼ BRK</strong> — Brake</li>
+                                    <li><strong>HLD</strong> — RPM Hold (stabilize speed through corners)</li>
+                                    <li><strong>PAUSE / FS / BACK</strong> — Pause, Full Screen, and Exit/Retire</li>
+
+                                    <li><strong>Transmission:</strong> Manual gearbox is disabled on touchscreens (Automatic only)</li>
+                                </ul>
+                            </div>
+                        </div>
+                        <h4>Special Technique: RPM Hold</h4>
+                        <p>On PC or Joystick, pressing <strong>Accelerate + Brake at the same time</strong> (or holding the <strong>HLD</strong> button on mobile) keeps your engine revs steady without accelerating or braking. Use it through fast sweeping corners or quick chicanes to keep the car balanced without scrubbing too much speed.</p>
+                    </div>
+
+                    <div class="manual-section" data-msec="driving">
+                        <h3>Driving Guide &amp; Racecraft</h3>
+                        <h4>1. Standing Start</h4>
+                        <p>At the start of a race, wait for all <strong>5 red lights</strong> to illuminate and then go out. You can hold the throttle down while the lights are on to rev the engine and launch cleanly the instant the lights turn off.</p>
+                        <h4>2. Braking &amp; Wheel Lock-Up</h4>
+                        <p>At very high speeds, aerodynamic downforce presses the car hard into the asphalt, allowing very strong braking. As your speed drops, that extra grip fades. If you keep the brake pedal buried at lower speeds, the wheels can lock up and the car will slide wide. Brake hard in a straight line, then ease off the brake as you turn in.</p>
+                        <h4>3. Cornering Grip</h4>
+                        <p>Your tyres only have a fixed amount of total grip. Asking for maximum steering while braking hard or flooring the throttle will cause the car to slide and lose turning response. Finish most of your braking before the corner, turn smoothly toward the apex, and get back on the throttle as you straighten out.</p>
+                        <h4>4. Slipstream (Drafting)</h4>
+                        <p>Tucking closely behind an opponent on a straight reduces air resistance and gives you extra top speed. Use the slipstream to pull alongside and complete an overtake before the braking zone.</p>
+                        <h4>5. Off-Track &amp; Dirty Tyres</h4>
+                        <p>Running onto the grass or dirt dramatically slows the car and cuts your grip. After rejoining the asphalt, your tyres take a moment (just over a second) to clean off before full grip returns—avoid aggressive steering immediately after returning to the track.</p>
+                        <h4>6. Automatic vs. Manual Gearbox</h4>
+                        <p>In <strong>Auto</strong> mode, gears shift for you. In <strong>Manual</strong> mode, you shift up (<span class="manual-kbd">Num 0</span> by default) and down (<span class="manual-kbd">Num 1</span> by default) yourself, or via your remapped keyboard/joystick controls. Built-in over-rev protection prevents impossible downshifts if you are going too fast for a lower gear. On touchscreen devices, the Manual option is disabled and only Automatic transmission is available.</p>
+
+                    </div>
+
+                    <div class="manual-section" data-msec="setup">
+                        <h3>Car Setup (Garage)</h3>
+                        <p>Before heading out, tailor your car to the circuit and race distance in the <strong>Car Setup</strong> screen:</p>
+                        <div class="manual-grid">
+                            <div class="manual-card blue">
+                                <strong>GEAR RATIO</strong>
+                                <ul>
+                                    <li><strong>SHORT:</strong> Faster acceleration out of slow corners, lower top speed. Best for tight tracks (Monaco, Phoenix, Hungary).</li>
+                                    <li><strong>MID:</strong> Balanced all-rounder for mixed circuits.</li>
+                                    <li><strong>LONG:</strong> Higher top speed on long straights, softer launch. Best for Monza, Hockenheim, and Spa.</li>
+                                </ul>
+                            </div>
+                            <div class="manual-card gold">
+                                <strong>TYRES</strong>
+                                <ul>
+                                    <li><strong>SOFT:</strong> Maximum grip and fastest lap times, highest wear. Ideal for Qualifying and short 5-lap races.</li>
+                                    <li><strong>MID:</strong> Good balance between cornering speed and durability.</li>
+                                    <li><strong>HARD:</strong> Lower initial grip, longest lifespan. Great for 10–15 lap races to reduce or avoid pit stops.</li>
+                                </ul>
+                            </div>
+                            <div class="manual-card">
+                                <strong>AERODYNAMICS</strong>
+                                <ul>
+                                    <li><strong>LOW:</strong> Less drag and higher straight-line speed, less stability in fast bends.</li>
+                                    <li><strong>MID:</strong> Balanced setup for most circuits.</li>
+                                    <li><strong>HIGH:</strong> Maximum cornering grip and braking stability, lower top speed on straights.</li>
+                                </ul>
+                            </div>
+                        </div>
+                        <div class="manual-tip">
+                            <strong>Quick Setup Tip:</strong> High-speed circuits (Monza, Hockenheim) reward <em>Low Aero + Long Gears</em>. Street and twisty circuits (Monaco, Phoenix, Adelaide) reward <em>High Aero + Short Gears</em>.
+                        </div>
+                    </div>
+
+                    <div class="manual-section" data-msec="pits">
+                        <h3>Pit Stops, Strategy &amp; Screen Guide</h3>
+                        <h4>Tyre Wear &amp; Pit Stops</h4>
+                        <p>As you race, your tyre condition (<strong>TIRES %</strong> on the LCD display) gradually drops, reducing your cornering and braking grip. Your opponents also manage tyre wear and will pit when their tyres get low.</p>
+                        <ul>
+                            <li>The <strong>pit lane</strong> is located on the <strong>right side of the main straight</strong>.</li>
+                            <li>Drive into the pit lane to engage the automatic speed limiter (~80 km/h).</li>
+                            <li>Come to a <strong>complete stop (0 km/h)</strong> inside the pit lane to receive fresh tyres. A <strong>PIT STOP</strong> counter will appear on screen until your tyres reach <strong>100%</strong>, then accelerate back onto the track.</li>
+
+                        </ul>
+                        <h4>Reading the HUD</h4>
+                        <div class="manual-grid">
+                            <div class="manual-card blue">
+                                <strong>LEFT PANEL</strong>
+                                <ul>
+                                    <li><strong>RACE CONTROL:</strong> Current lap / total laps and your live race position.</li>
+                                    <li><strong>CHRONO:</strong> Current lap time (<em>T</em>) and personal best lap (<em>B</em>).</li>
+                                    <li><strong>MINIMAP:</strong> Track layout showing your car as a <strong>cyan dot</strong> and opponents as <strong>red dots</strong>.</li>
+                                </ul>
+                            </div>
+                            <div class="manual-card gold">
+                                <strong>INSTRUMENTS &amp; STANDINGS</strong>
+                                <ul>
+                                    <li><strong>LCD DISPLAY:</strong> Engine RPM bar (x1000), <strong>TIRES %</strong> remaining, current <strong>GEAR</strong>, and speed (KM/H or MPH). On PC, it sits in the bottom panel alongside the animated <strong>BRK / GAS</strong> pedals and controls guide.</li>
+                                    <li><strong>LEADERBOARD (PC):</strong> Live race standings with real-time sector gaps during the race.</li>
+
+                                </ul>
+                            </div>
+                        </div>
+                        <div class="manual-tip">
+                            <strong>Browser Compatibility:</strong> On desktop PCs, F1 Redline requires <strong>Microsoft Edge</strong> or <strong>Google Chrome</strong> (other browsers are blocked for rendering and audio stability; on mobile, Firefox is unsupported). Press <span class="manual-kbd">F</span> for Full Screen mode.
+                        </div>
+                    </div>
+
+                    <div class="manual-section" data-msec="credits">
+                        <h3>Credits</h3>
+                        <h4>Alex / F1Therapy</h4>
+                        <ul>
+                            <li><strong>Game Direction, Concept &amp; Design</strong></li>
+                            <li><strong>Programming</strong></li>
+                            <li><strong>Physics, AI &amp; Telemetry</strong></li>
+                            <li><strong>UI, HUD &amp; Menus</strong></li>
+                            <li><strong>Graphics, Art &amp; Circuits</strong></li>
+                            <li><strong>Sound Effects:</strong> Procedural engine synthesis (V8, V10, V12), gear shifts/downshifts, track/collision effects, etc.</li>
+                            <li><strong>Testing, Validation &amp; QA</strong></li>
+                        </ul>
+
+                        <h4>Music</h4>
+                        <ul>
+                            <li><strong>Main menu music:</strong> Martin Morgan</li>
+                            <li><strong>Secondary menu music:</strong> Alexvs Waves</li>
+                        </ul>
+
+                        <h4>Special Thanks &amp; Historical Reference</h4>
+                        <p>To <strong>Kiki</strong> for the support during long development and testing sessions.</p>
+                        <p>To <strong>Morgan</strong> and <strong>Alexvs</strong> for the music.</p>
+                        <p>To 1991 Formula 1, teams, drivers, and historic circuits. This game is a tribute to the category that was the finest and pinnacle of world motorsport. Made 100% independently and non-profit. By fans, for fans.</p>
+                        <p><strong>Enjoy!</strong><br>
+                        © 2026 F1Therapy — <a href="https://www.youtube.com/@f1therapy" target="_blank" rel="noopener noreferrer" style="color:#ffcc00;">https://www.youtube.com/@f1therapy</a></p>
+                    </div>
+                </div>
+
+                <!-- ==================== ESPAÑOL ==================== -->
+                <div id="manual-lang-es" class="manual-lang-block">
+                    <div class="manual-section active" data-msec="intro">
+                        <h3>F1 Redline — Prólogo</h3>
+                        <h4>Concepción y Filosofía</h4>
+                        <p><strong>F1 Redline</strong> nace con una premisa directa: combinar el estilo visual clásico de los juegos de carreras arcade de los años 80 y 90 con un motor de física realista y desafiante, buscando elevar el nivel de adrenalina y emoción en cada curva. Lejos de ser un arcade simplificado, el proyecto recrea la temporada 1991 de Formula 1 — 13 escuderías, 26 pilotos y los 16 circuitos del calendario oficial— exigiendo gestión real de frenada, adherencia, transmisión y estrategia de carrera.</p>
+
+                        <h4>Fidelidad en la Física y la IA</h4>
+                        <p>El comportamiento del monoplaza se calcula en tiempo real a partir de un modelo mecánico y aerodinámico:</p>
+                        <ul>
+                            <li><strong>Aerodinámica y Frenado:</strong> La carga aerodinámica (<em>downforce</em>) aumenta con la velocidad y define la capacidad máxima de frenado y paso por curva. Al caer la velocidad, el límite de adherencia disminuye y el exceso de freno produce bloqueo de ruedas.</li>
+                            <li><strong>Modelo de Neumático y Tracción:</strong> La adherencia se reparte de forma elíptica entre fuerzas longitudinales (aceleración/frenado) y laterales (curva), incorporando pérdida de agarre por desgaste progresivo y suciedad temporal tras salir fuera de pista.</li>
+                            <li><strong>Transmisión y Rebufo:</strong> Caja de 6 marchas con diferencial configurable, curva de torque específica, corte de revoluciones real y reducción de resistencia aerodinámica al rodar en succión detrás de un rival.</li>
+                            <li><strong>Oponentes Autónomos:</strong> Los 25 rivales no siguen rieles predefinidos; cada auto calcula su propia relación de caja y carga aerodinámica según el trazado, planifica puntos de frenado, gestiona el desgaste de neumáticos, realiza paradas en boxes y ejecuta maniobras de sobrepaso.</li>
+                        </ul>
+
+                        <div class="manual-grid">
+                            <div class="manual-card blue">
+                                <strong>MOTOR VISUAL</strong><br>
+                                El apartado gráfico utiliza un motor pseudo-3D por líneas en HTML5 Canvas con interpolación de cuadros para mantener fluidez constante. Los monoplazas se construyen mediante gráficos vectoriales SVG diferenciando cada escudería de 1991, acompañados de fondos parallax, efectos de partículas (chispas a alta velocidad y llamaradas de escape en rebajes), minimapa dinámico e instrumentación LCD inspirada en los tableros de la época.
+                            </div>
+                            <div class="manual-card gold">
+                                <strong>SÍNTESIS DE SONIDO</strong><br>
+                                Todo el audio del monoplaza se genera en tiempo real mediante síntesis procedural (Web Audio API), sin grabaciones estáticas. El motor reproduce las relaciones armónicas y regímenes de giro propios de las arquitecturas atmosféricas <strong>V8, V10 y V12</strong> de 1991, integrando detonaciones de escape en cambios y rebajes, flujo de aire aerodinámico, chillido de neumáticos al límite y ruido de rodadura fuera del asfalto.
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="manual-section" data-msec="modes">
+                        <h3>Modos de Juego y Opciones</h3>
+                        <p>F1 Redline recrea la temporada completa de Fórmula 1 de 1991 con 13 escuderías, 26 pilotos y los 16 circuitos oficiales. Desde el Menú Principal puedes elegir cómo correr:</p>
+                        <div class="manual-grid">
+                            <div class="manual-card blue">
+                                <strong>PRÁCTICA LIBRE (FREE PRACTISE)</strong><br>
+                                Pista libre sin oponentes y con vueltas ilimitadas. Ideal para aprender los circuitos, probar distintos reglajes en el Garage y bajar tus mejores tiempos. Al presionar <strong>BACK</strong> vuelves directo al Garage.
+                            </div>
+                            <div class="manual-card">
+                                <strong>GRAN PREMIO (GRAND PRIX)</strong><br>
+                                Fin de semana completo en el circuito que elijas. Incluye <strong>Garage (Car Setup)</strong>, <strong>Clasificación (Qualifying)</strong> y <strong>Carrera (Race)</strong> contra 25 oponentes.
+                            </div>
+                            <div class="manual-card gold">
+                                <strong>CAMPEONATO (CHAMPIONSHIP)</strong><br>
+                                Calendario oficial de 16 fechas de 1991, desde Phoenix hasta Adelaida. Suman puntos los 6 primeros de cada carrera con el sistema clásico: <strong>10 - 6 - 4 - 3 - 2 - 1</strong>. Puedes guardar tu progreso entre fechas con <strong>GUARDAR JUEGO</strong> (descarga un archivo <code>.json</code>) y retomarlo desde <strong>Campeonato → Continuar</strong>. Termina líder al cierre de la fecha 16 para consagrarte Campeón Mundial.
+                            </div>
+                        </div>
+                        <h4>Reglas de Clasificación</h4>
+                        <ul>
+                            <li>Saldrás solo a pista por <strong>2 vueltas</strong>: la Vuelta 1 es la <strong>Vuelta de Calentamiento</strong> (sin desgaste de neumáticos, <code>GOMAS: --</code>) y la <strong>Vuelta 2</strong> registra tu tiempo oficial.</li>
+
+                            <li>Tu tiempo define tu puesto en la grilla de largada entre los 26 autos.</li>
+                            <li>Solo puede disputarse una vez por fin de semana. Si decides omitirla o abandonas la sesión, largas desde el último lugar (26º).</li>
+                        </ul>
+                        <h4>Opciones del Juego</h4>
+                        <ul>
+                            <li><strong>Dificultad (Difficulty):</strong> <em>Novato (Rookie)</em> (oponentes más accesibles en curvas, rectas y clasificación), <em>Avanzado (Advanced)</em> (escalón intermedio con mayor ritmo en curva y recta), <em>Pro</em> (ritmo competitivo de referencia con velocidad punta completa) y <em>Experto (Expert)</em> (ritmo físico máximo y frenadas al límite).</li>
+
+                            <li><strong>Vueltas (Race Laps):</strong> Elige carreras de 5, 10 o 15 vueltas.</li>
+                            <li><strong>Unidades (Speed Units):</strong> Cambia el velocímetro entre <strong>KM/H (KPH)</strong> y <strong>MPH</strong>.</li>
+                            <li><strong>Controles / Joystick:</strong> Permite reasignar teclas y botones/ejes de joystick USB, o restaurar los valores por defecto.</li>
+                        </ul>
+                        <div class="manual-tip">
+                            <strong>Abandono en carrera:</strong> En Gran Premio, abandonar te devuelve al Menú Principal. En Campeonato, abandonar cuenta como retiro sin puntos y el torneo avanza a la siguiente fecha.
+                        </div>
+                    </div>
+
+                    <div class="manual-section" data-msec="controls">
+                        <h3>Controles (PC, Joystick y Móvil)</h3>
+                        <div class="manual-grid">
+                            <div class="manual-card blue">
+                                <strong>TECLADO (POR DEFECTO)</strong>
+                                <ul>
+                                                                        <li><span class="manual-kbd">↑</span> — Acelerar</li>
+                                    <li><span class="manual-kbd">↓</span> — Frenar</li>
+                                    <li><span class="manual-kbd">←</span> <span class="manual-kbd">→</span> — Doblar Izquierda / Derecha</li>
+                                    <li><span class="manual-kbd">Num 0</span> — Subir marcha (en Manual)</li>
+                                    <li><span class="manual-kbd">Num 1</span> — Bajar marcha (en Manual)</li>
+
+                                                                        <li><span class="manual-kbd">P</span> — Pausa / Reanudar</li>
+                                    <li><span class="manual-kbd">F</span> — Pantalla Completa</li>
+                                    <li>Personaliza las teclas en <strong>Opciones → Controles / Joystick</strong>. Se guarda automáticamente; usa <span class="manual-kbd">ESC</span> para cancelar o <strong>Restaurar Defecto</strong>.</li>
+                                </ul>
+                            </div>
+                            <div class="manual-card gold">
+                                <strong>JOYSTICK USB / GAMEPAD</strong>
+                                <ul>
+                                    <li>Conecta un joystick USB estándar y presiona cualquier botón para que el navegador lo detecte.</li>
+                                    <li>Compatible con ejes analógicos, cruceta (D-pad) y botones para acelerador, freno, cambios manuales, pausa y pantalla completa.</li>
+                                    <li>Personaliza los botones y ejes del <strong>Joystick</strong> en <strong>Opciones → Controles / Joystick</strong>. Se guarda automáticamente; usa <span class="manual-kbd">ESC</span> para cancelar o <strong>Restaurar Defecto</strong>.</li>
+                                </ul>
+                            </div>
+
+                            <div class="manual-card">
+                                <strong>PANTALLA TÁCTIL (MÓVIL / TABLET)</strong>
+                                <ul>
+                                    <li><strong>◄ / ►</strong> — Doblar Izquierda / Derecha</li>
+                                    <li><strong>▲ ACL</strong> — Acelerar</li>
+                                    <li><strong>▼ FRN</strong> — Frenar</li>
+                                    <li><strong>HLD</strong> — Sostener RPM (estabiliza la velocidad en curvas)</li>
+                                    <li><strong>PAUSA / FS / VOLVER</strong> — Pausa, Pantalla Completa y Volver/Abandonar</li>
+                                    <li><strong>Transmisión:</strong> La caja manual está deshabilitada en pantallas táctiles (solo Automática)</li>
+                                </ul>
+                            </div>
+                        </div>
+                        <h4>Técnica Especial: RPM Hold (Sostener RPM)</h4>
+                        <p>En PC o Joystick, presionar <strong>Acelerador + Freno al mismo tiempo</strong> (o mantener el botón <strong>HLD</strong> en móvil) mantiene estables las revoluciones del motor sin acelerar ni frenar. Es muy útil en curvas rápidas o chicanas enlazadas para mantener el auto equilibrado sin perder velocidad bruscamente.</p>
+                    </div>
+
+                    <div class="manual-section" data-msec="driving">
+                        <h3>Guía de Conducción</h3>
+                        <h4>1. Procedimiento de Largada</h4>
+                        <p>En la grilla, espera a que se enciendan las <strong>5 luces rojas</strong> del semáforo y luego se apaguen. Puedes mantener el acelerador presionado mientras las luces están encendidas para cargar revoluciones y salir disparado en el instante exacto en que se apagan.</p>
+                        <h4>2. Frenado y Bloqueo de Ruedas</h4>
+                        <p>A muy alta velocidad, la carga aerodinámica pega el auto contra el asfalto y te permite frenar con gran potencia. Al perder velocidad, ese apoyo extra disminuye: si mantienes el freno pisado a fondo cuando ya vas lento, las ruedas pueden bloquearse y el auto seguirá de largo. Frena fuerte en línea recta y suaviza el freno antes de doblar.</p>
+                        <h4>3. Adherencia en Curvas</h4>
+                        <p>Los neumáticos tienen un límite total de agarre. Si doblas bruscamente mientras frenas a fondo o aceleras al máximo, el auto perderá adherencia y empezará a patinar. Completa la mayor parte de la frenada antes de girar, busca el vértice con suavidad y acelera progresivamente al enderezar la dirección.</p>
+                        <h4>4. Rebufo (Succión)</h4>
+                        <p>Colocarte justo detrás de un oponente en una recta reduce la resistencia del aire y te entrega velocidad extra. Aprovecha el rebufo para emparejarlo y completar el sobrepaso antes de la zona de frenado.</p>
+                        <h4>5. Salidas de Pista y Neumáticos Sucios</h4>
+                        <p>Pisar el pasto o la tierra frena con fuerza el auto y reduce drásticamente el agarre. Al regresar al asfalto, los neumáticos tardan unos instantes (poco más de un segundo) en limpiarse antes de recuperar toda su adherencia; evita maniobras bruscas apenas vuelves a la pista.</p>
+                        <h4>6. Transmisión Automática vs. Manual</h4>
+                        <p>En modo <strong>Auto</strong> los cambios pasan solos. En modo <strong>Manual</strong> tú decides cuándo subir (<span class="manual-kbd">Num 0</span> por defecto) o bajar (<span class="manual-kbd">Num 1</span> por defecto) de marcha, o con las teclas/botones que configures. El auto cuenta con protección que impide rebajes imposibles si vas demasiado rápido para una marcha inferior. En dispositivos con pantalla táctil, la opción Manual permanece deshabilitada y se utiliza únicamente caja Automática.</p>
+                    </div>
+
+                    <div class="manual-section" data-msec="setup">
+                        <h3>Garage y Reglajes (Car Setup)</h3>
+                        <p>Antes de salir a pista, adapta el comportamiento del auto al circuito y a la duración de la carrera desde la pantalla de <strong>Car Setup</strong>:</p>
+                        <div class="manual-grid">
+                            <div class="manual-card blue">
+                                <strong>RELACIÓN DE CAJA (GEAR RATIO)</strong>
+                                <ul>
+                                    <li><strong>SHORT (Corta):</strong> Mayor aceleración saliendo de curvas lentas, menor velocidad final. Ideal para circuitos trabados (Mónaco, Phoenix, Hungría).</li>
+                                    <li><strong>MID (Media):</strong> Equilibrio general para trazados mixtos.</li>
+                                    <li><strong>LONG (Larga):</strong> Mayor velocidad máxima en rectas largas, salida más suave. Ideal para Monza, Hockenheim y Spa.</li>
+                                </ul>
+                            </div>
+                            <div class="manual-card gold">
+                                <strong>NEUMÁTICOS (TYRES)</strong>
+                                <ul>
+                                    <li><strong>SOFT (Blandos):</strong> Máximo agarre y mejores tiempos por vuelta, pero se desgastan rápido. Ideales para Clasificación y carreras cortas (5 vueltas).</li>
+                                    <li><strong>MID (Medios):</strong> Buen balance entre ritmo en curva y duración.</li>
+                                    <li><strong>HARD (Duros):</strong> Menor agarre inicial pero gran durabilidad. Recomendados para carreras largas (10–15 vueltas) para evitar o reducir paradas en boxes.</li>
+                                </ul>
+                            </div>
+                            <div class="manual-card">
+                                <strong>AERODINÁMICA (AERODYNAMICS)</strong>
+                                <ul>
+                                    <li><strong>LOW (Baja):</strong> Menor resistencia al aire y mayor velocidad en recta, menor estabilidad en curvas rápidas.</li>
+                                    <li><strong>MID (Media):</strong> Reglaje equilibrado para la mayoría de los circuitos.</li>
+                                    <li><strong>HIGH (Alta):</strong> Máximo agarre en curvas y estabilidad al frenar, a cambio de menor velocidad punta en recta.</li>
+                                </ul>
+                            </div>
+                        </div>
+                        <div class="manual-tip">
+                            <strong>Consejo de Reglaje:</strong> En pistas muy rápidas (Monza, Hockenheim) conviene <em>Aero Baja + Caja Larga</em>. En circuitos callejeros o trabados (Mónaco, Phoenix, Adelaida) conviene <em>Aero Alta + Caja Corta</em>.
+                        </div>
+                    </div>
+
+                    <div class="manual-section" data-msec="pits">
+                        <h3>Paradas en Boxes y Lectura del Tablero</h3>
+                        <h4>Desgaste y Parada en Boxes (Pit Stop)</h4>
+                                                <p>Con el paso de las vueltas, el estado de tus neumáticos (<strong>GOMAS %</strong> en la pantalla LCD) baja gradualmente, reduciendo el agarre en curvas y frenadas. Tus oponentes también sufren desgaste y entran a boxes cuando lo necesitan.</p>
+                        <ul>
+                            <li>La <strong>calle de boxes</strong> se encuentra sobre el <strong>margen derecho de la recta principal</strong>.</li>
+                            <li>Al ingresar se activa automáticamente el limitador de velocidad (~80 km/h).</li>
+                            <li><strong>Detén el auto por completo (0 km/h)</strong> dentro de boxes para cambiar los neumáticos. Verás el aviso <strong>BOXES / PIT STOP</strong> en pantalla hasta llegar al <strong>100%</strong>; luego acelera para volver a la pista.</li>
+                        </ul>
+                        <h4>Cómo Leer el Tablero (HUD)</h4>
+                        <div class="manual-grid">
+                            <div class="manual-card blue">
+                                <strong>PANEL IZQUIERDO</strong>
+                                <ul>
+                                    <li><strong>CONTROL DE CARRERA:</strong> Vuelta actual / total y tu posición en carrera.</li>
+                                    <li><strong>CRONO:</strong> Tiempo de la vuelta en curso (<em>T</em>) y tu mejor vuelta (<em>B</em>).</li>
+                                    <li><strong>MINIMAPA:</strong> Trazado del circuito: tu auto es el <strong>punto celeste</strong> y los oponentes son los <strong>puntos rojos</strong>.</li>
+                                </ul>
+                            </div>
+                            <div class="manual-card gold">
+                                <strong>INSTRUMENTAL Y CLASIFICACIÓN</strong>
+                                <ul>
+                                    <li><strong>DISPLAY LCD:</strong> Barra de revoluciones (x1000 RPM), porcentaje de <strong>GOMAS</strong> restante, marcha actual (<strong>MARCHA</strong>) y velocidad (KM/H o MPH). En PC se ubica en el panel inferior junto a los pedales animados <strong>BRK / GAS</strong> y la guía de controles.</li>
+                                    <li><strong>CLASIFICACIÓN / LEADERBOARD (PC):</strong> Posiciones en vivo con diferencias de tiempo (gaps) actualizadas por sector durante la carrera.</li>
+                                </ul>
+                            </div>
+                        </div>
+
+                        <div class="manual-tip">
+                            <strong>Compatibilidad de Navegador:</strong> En PC de escritorio, F1 Redline requiere <strong>Microsoft Edge</strong> o <strong>Google Chrome</strong> (otros navegadores muestran pantalla de bloqueo para garantizar fluidez y audio estable; en móvil, Firefox no está soportado). Presiona <span class="manual-kbd">F</span> para Pantalla Completa.
+                        </div>
+                    </div>
+
+                    <div class="manual-section" data-msec="credits">
+                        <h3>Créditos</h3>
+                        <h4>Alex / F1Therapy</h4>
+                        <ul>
+                            <li><strong>Dirección, Concepto y Diseño del Juego</strong></li>
+                            <li><strong>Programación</strong></li>
+                            <li><strong>Física, IA y Telemetría</strong></li>
+                            <li><strong>Interfaz, HUD y Menús</strong></li>
+                            <li><strong>Gráficos, Arte y Pistas</strong></li>
+                            <li><strong>Efectos de sonido:</strong> Síntesis procedural de motores (V8, V10, V12), cambios/rebajes, efectos de pista/colisiones, etc.</li>
+                            <li><strong>Pruebas, Validación y Control de Calidad</strong></li>
+                        </ul>
+
+                        <h4>Música</h4>
+                        <ul>
+                            <li><strong>Música principal de menú:</strong> Martin Morgan</li>
+                            <li><strong>Música secundaria de menú:</strong> Alexvs Waves</li>
+                        </ul>
+
+                        <h4>Agradecimientos Especiales y Referencia Histórica</h4>
+                        <p>A <strong>Kiki</strong> por el apoyo en las largas jornadas de desarrollo y testeo.</p>
+                        <p>A <strong>Morgan</strong> y <strong>Alexvs</strong> por la música.</p>
+                        <p>A la Fórmula 1 de 1991, escuderías, pilotos y circuitos históricos. Este juego es un homenaje a la categoría que supo ser la mejor y la máxima del automovilismo mundial. Este juego fue hecho de manera 100% independiente y sin fines de lucro. Por fans para fans.</p>
+                        <p><strong>¡A disfrutar!</strong><br>
+                        © 2026 F1Therapy — <a href="https://www.youtube.com/@f1therapy" target="_blank" rel="noopener noreferrer" style="color:#ffcc00;">https://www.youtube.com/@f1therapy</a></p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="manual-footer">
+                <button id="btn-about-close" type="button">VOLVER / BACK</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MENÚ PRINCIPAL -->
+    <div id="main-menu" class="screen">
+        <ul id="menu-list">
+            <li class="selected" data-mode="free_practise" id="menu-fp">FREE PRACTISE</li>
+            <li data-mode="grand_prix" id="menu-gp">GRAND PRIX</li>
+            <li data-mode="championship" id="menu-ch">CHAMPIONSHIP</li>
+            <li data-mode="options" id="menu-options">OPTIONS</li>
+            <li data-mode="back" id="menu-back" style="margin-top: 30px; font-size: 14px;">BACK</li>
+        </ul>
+    </div>
+
+    <!-- SUBMENÚ DE CAMPEONATO -->
+    <div id="champ-mode-screen" class="screen">
+        <div class="setup-wrapper" style="background: #111; display: flex; flex-direction: column; align-items: center; justify-content: center; position: relative;">
+            <div class="setup-top-bar" style="width: 100%; position: absolute; top: 0; box-sizing: border-box;">
+                <div class="setup-logo">F1 <span style="color:#d32f2f; font-style:italic;">REDLINE</span></div>
+                <div class="setup-title-box" id="champ-submenu-title">CHAMPIONSHIP</div>
+            </div>
+
+            <div style="background: rgba(10,10,10,0.95); padding: 40px; border: 2px solid #555; border-radius: 6px; text-align: center; margin-top: 50px; z-index: 10;">
+                <div style="display: flex; flex-direction: column; width: 300px; margin: 0 auto;">
+                    <button id="btn-new-championship" type="button" class="hub-menu-btn hub-race-btn">NEW CHAMPIONSHIP</button>
+                    <button id="btn-continue-championship" type="button" class="hub-menu-btn hub-race-btn">CONTINUE</button>
+                    <button id="btn-champ-mode-back" type="button" class="hub-menu-btn" style="margin-top: 20px;">BACK</button>
+                </div>
+            </div>
+            <input type="file" id="champ-save-file-input" accept=".json,application/json" style="display: none;">
+        </div>
+    </div>
+
+    <!-- CARRUSEL DE ESCUDERÍAS Y PILOTOS -->
+    <div id="carousel-screen" class="screen">
+        <div class="carousel-container">
+            <div class="carousel-header">
+                <button id="btn-prev-car" class="nav-arrow">◄</button>
+                <h3 id="carousel-team-name">MCLAREN HONDA</h3>
+                <button id="btn-next-car" class="nav-arrow">►</button>
+            </div>
+            
+            <div class="carousel-canvas-container">
+                <canvas id="carousel-canvas" width="600" height="200"></canvas>
+            </div>
+            
+            <div class="carousel-specs-grid">
+                <div class="spec-item"><div class="spec-lbl" id="lbl-chassis">CHASSIS</div><div class="spec-val" id="val-chassis">MP4/6</div></div>
+                <div class="spec-item"><div class="spec-lbl" id="lbl-weight">WEIGHT</div><div class="spec-val" id="val-weight">505 KG</div></div>
+                <div class="spec-item"><div class="spec-lbl" id="lbl-engine">ENGINE</div><div class="spec-val" id="val-engine">HONDA V12</div></div>
+                <div class="spec-item"><div class="spec-lbl" id="lbl-gearbox">GEARBOX</div><div class="spec-val" id="val-gearbox">6-SPD MANUAL</div></div>
+                <div class="spec-item"><div class="spec-lbl" id="lbl-disp">CAPACITY</div><div class="spec-val" id="val-disp">3499 cc</div></div>
+                <div class="spec-item"><div class="spec-lbl" id="lbl-brakes">BRAKES</div><div class="spec-val" id="val-brakes">CARBON</div></div>
+                <div class="spec-item"><div class="spec-lbl" id="lbl-hp">POWER</div><div class="spec-val" id="val-hp">710 HP</div></div>
+                <div class="spec-item"><div class="spec-lbl" id="lbl-tyres">TYRES</div><div class="spec-val" id="val-tyres">GOODYEAR</div></div>
+            </div>
+            
+            <div class="carousel-drivers">
+                <button class="driver-btn" id="btn-driver1">1. A. SENNA</button>
+                <button class="driver-btn" id="btn-driver2">2. G. BERGER</button>
+            </div>
+            
+            <button id="btn-carousel-back" class="carousel-back-btn">VOLVER</button>
+        </div>
+    </div>
+<!-- PANTALLA DE RESULTADOS DE CLASIFICACIÓN -->
+<div id="qualy-results-screen" class="screen">
+    <div class="results-container">
+        <div class="results-header">
+            <h3>QUALIFYING RESULTS</h3>
+        </div>
+        <div class="results-table-wrapper">
+            <table id="qualy-table">
+                <thead>
+                    <tr>
+                        <th>POS</th>
+                        <th>DRIVER</th>
+                        <th>TEAM</th>
+                        <th>TIME</th>
+                        <th>GAP</th>
+                    </tr>
+                </thead>
+                <tbody id="qualy-tbody">
+                    <!-- Las posiciones se inyectarán acá con JavaScript -->
+                </tbody>
+            </table>
+        </div>
+        <button id="btn-to-race" class="driver-btn" style="margin-top: 20px; width: 250px;">BACK TO RACE HUB</button>
+    </div>
+</div>
+    <!-- PANTALLA DE SELECCIÓN DE PISTAS -->
+    <div id="track-screen" class="screen">
+        <div class="track-carousel-container">
+            <div class="track-display">
+                
+                <div class="track-side-panel">
+                    <div class="track-hud">
+                        <div class="hud-header">
+                            <div class="hud-title">
+                                <h2 id="gp-name">PHOENIX GRAND PRIX</h2>
+                                <h3 id="gp-event">UNITED STATES 1991</h3>
+                            </div>
+                            <img id="gp-flag" src="https://flagcdn.com/w80/us.png" class="hud-flag" alt="Flag">
+                        </div>
+                        <div class="hud-details">
+                            <p>ROUND: <span id="track-round">1</span></p>
+                            <p id="track-name">Phoenix Street Circuit</p>
+                            <p id="track-location">Arizona, USA</p>
+                            <br>
+                            <p>LENGTH: <span id="track-length">3.721 km</span></p>
+                        </div>
+                    </div>
+                    
+                    <div class="track-nav-arrows">
+                        <button id="btn-prev" class="track-arrow-btn">◀</button>
+                        <button id="btn-next" class="track-arrow-btn">▶</button>
+                    </div>
+                    
+                    <div class="track-action-buttons">
+                        <button id="btn-track-back" class="track-btn">BACK</button>
+                        <button id="btn-track-select" class="track-btn">SELECT</button>
+                    </div>
+                </div>
+
+                <div class="track-image-wrapper">
+                    <img id="track-bg" src="pistas/layout/phoenix.webp" class="track-image" alt="Track">
+                </div>
+                
+            </div>
+        </div>
+    </div>
+
+    <!-- HUB DEL GRAN PREMIO (Modificado con clases hub-menu-btn) -->
+    <div id="gp-hub-screen" class="screen">
+        <div class="setup-wrapper" style="display: flex; flex-direction: column; align-items: center; justify-content: center; position: relative;">
+            <div class="setup-top-bar" style="width: 100%; position: absolute; top: 0; box-sizing: border-box;">
+                <div class="setup-logo">F1 <span style="color:#d32f2f; font-style:italic;">REDLINE</span></div>
+                <div class="setup-title-box">RACE WEEKEND</div>
+            </div>
+            
+            <div style="background: rgba(10,10,10,0.95); padding: 40px; border: 2px solid #555; border-radius: 6px; text-align: center; margin-top: 50px; z-index: 10;">
+                <h2 id="hub-track-name" style="color: #fff; margin-bottom: 30px; font-style: italic; font-family: sans-serif; text-transform: uppercase;">GRAND PRIX</h2>
+                
+                <div style="display: flex; flex-direction: column; width: 300px; margin: 0 auto;">
+                    <button id="btn-hub-setup" class="hub-menu-btn">CAR SETUP</button>
+                    <button id="btn-hub-qualy" class="hub-menu-btn">QUALIFYING</button>
+                    <button id="btn-hub-race" class="hub-menu-btn hub-race-btn">RACE</button>
+                    <button id="btn-hub-back" class="hub-menu-btn" style="margin-top: 20px;">BACK</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- PANTALLA DE SETUP DEL AUTO -->
+    <div id="setup-screen" class="screen">
+        <div class="setup-wrapper">
+            <div class="setup-top-bar">
+                <div class="setup-logo">F1 <span style="color:#d32f2f; font-style:italic;">REDLINE</span></div>
+                <div class="setup-title-box" id="setup-title">CAR SETUP</div>
+            </div>
+
+            <div class="setup-panels-container">
+                <div class="setup-panel">
+                    <div class="panel-header"><span class="icon">⚙</span> <span id="lbl-setup-trans">TRANSMISSION</span></div>
+                    <div class="panel-body">
+                        <ul class="setup-list" data-type="trans">
+                            <li data-val="auto" class="active">AUTO</li>
+                            <li data-val="manual" id="opt-trans-man">MANUAL</li>
+                        </ul>
+                        <div class="panel-subheader" id="lbl-setup-gears">GEAR RATIO</div>
+                        <ul class="setup-list" data-type="gears">
+                            <li data-val="short">SHORT</li>
+                            <li data-val="mid" class="active">MID</li>
+                            <li data-val="long">LONG</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="setup-panel">
+                    <div class="panel-header"><span class="icon">❂</span> <span id="lbl-setup-tires">TYRES</span></div>
+                    <div class="panel-body">
+                        <ul class="setup-list" data-type="tires">
+                            <li data-val="soft">SOFT</li>
+                            <li data-val="mid" class="active">MID</li>
+                            <li data-val="hard">HARD</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="setup-panel">
+                    <div class="panel-header"><span class="icon">➦</span> <span id="lbl-setup-aero">AERODYNAMICS</span></div>
+                    <div class="panel-body">
+                        <ul class="setup-list" data-type="aero">
+                            <li data-val="low">LOW</li>
+                            <li data-val="mid" class="active">MID</li>
+                            <li data-val="high">HIGH</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <img id="setup-car-img" src="" alt="F1 Car">
+
+            <div class="track-action-buttons setup-actions">
+                <button id="btn-setup-back" class="track-btn">BACK</button>
+                <button id="btn-setup-start" class="track-btn" style="background-color: #9a0007; color: white; border-color: #ff5252;">START RACE</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- PANTALLA DE OPCIONES -->
+    <div id="options-screen" class="screen">
+        <div class="setup-wrapper" style="background: #111; display: flex; flex-direction: column; justify-content: center; align-items: center;">
+            <div class="setup-top-bar" style="width: 100%; position: absolute; top: 0;">
+                <div class="setup-logo">F1 <span style="color:#d32f2f; font-style:italic;">REDLINE</span></div>
+                <div class="setup-title-box">GAME OPTIONS</div>
+            </div>
+            
+            <div class="setup-panels-container" style="margin-top: 60px; width: 80%;">
+                <div class="setup-panel">
+                    <div class="panel-header">DIFFICULTY</div>
+                    <div class="panel-body">
+                                                <ul class="setup-list" data-type="difficulty">
+                            <li data-val="rookie" class="active">ROOKIE</li>
+                            <li data-val="advanced">ADVANCED</li>
+                            <li data-val="pro">PRO</li>
+                            <li data-val="expert">EXPERT</li>
+                        </ul>
+                    </div>
+                </div>
+                
+                <div class="setup-panel">
+                    <div class="panel-header">RACE LAPS</div>
+                    <div class="panel-body">
+                        <ul class="setup-list" data-type="laps">
+                            <li data-val="5" class="active">5 LAPS</li>
+                            <li data-val="10">10 LAPS</li>
+                            <li data-val="15">15 LAPS</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="setup-panel">
+                    <div class="panel-header">SPEED UNITS</div>
+                    <div class="panel-body">
+                        <ul class="setup-list" data-type="units">
+                            <li data-val="kph" class="active">KPH (KM/H)</li>
+                            <li data-val="mph">MPH</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+            <div style="display: flex; gap: 14px; margin-top: 30px; flex-wrap: wrap; justify-content: center;">
+                <button id="btn-open-controls" type="button" class="track-btn" style="flex: none; width: 250px; padding: 12px; background: #9a0007; color: #fff; border-color: #ff5252;">CONTROLS / JOYSTICK</button>
+                <button id="btn-options-back" type="button" class="track-btn" style="flex: none; width: 250px; padding: 12px;">BACK TO MENU</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- PANTALLA DE CONFIGURACIÓN DE CONTROLES Y JOYSTICK -->
+    <div id="controls-screen" class="screen">
+        <div class="setup-wrapper" style="background: #111; display: flex; flex-direction: column; justify-content: center; align-items: center; position: relative;">
+            <div class="setup-top-bar" style="width: 100%; position: absolute; top: 0; box-sizing: border-box;">
+                <div class="setup-logo">F1 <span style="color:#d32f2f; font-style:italic;">REDLINE</span></div>
+                <div class="setup-title-box" id="controls-screen-title">CONTROLS</div>
+            </div>
+
+            <div class="ctrl-box">
+                <div id="ctrl-gamepad-status" class="ctrl-status">JOYSTICK: NOT DETECTED (PRESS ANY BUTTON)</div>
+                <table class="ctrl-table">
+                    <thead>
+                        <tr>
+                            <th style="text-align:left;" id="ctrl-th-action">ACTION</th>
+                            <th id="ctrl-th-kb">KEYBOARD</th>
+                            <th id="ctrl-th-gp">JOYSTICK</th>
+                        </tr>
+                    </thead>
+                    <tbody id="ctrl-bindings-tbody"></tbody>
+                </table>
+                <div id="ctrl-hint" style="font-size: 11px; color: #f39c12; margin-top: 10px; text-align: center;">
+                    Accelerate + Brake = RPM Hold | Press ESC to cancel
+                </div>
+                <div class="ctrl-actions">
+                    <button id="btn-controls-reset" type="button" class="track-btn" style="flex: none; width: 210px; padding: 10px;">RESET DEFAULT</button>
+                    <button id="btn-controls-back" type="button" class="track-btn" style="flex: none; width: 210px; padding: 10px;">BACK</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- PANTALLA ABANDONO -->
+<div id="quit-confirm-screen" class="screen" style="display: none; position: absolute; z-index: 10000; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); flex-direction: column; align-items: center; justify-content: center;">
+    <div style="background: #111; padding: 40px; border: 2px solid #555; border-radius: 6px; text-align: center;">
+        <h2 id="quit-title" style="color: #ff5252; margin-bottom: 30px; font-size: 22px;">RETIRE FROM RACE?</h2>
+        <div style="display: flex; gap: 20px; justify-content: center;">
+            <button id="btn-quit-yes" style="padding: 12px 30px; background: #9a0007; color: white; border: 2px solid #ff5252; font-weight: bold; cursor: pointer;">YES (RETIRE)</button>
+            <button id="btn-quit-no" style="padding: 12px 30px; background: #222; color: white; border: 2px solid #555; font-weight: bold; cursor: pointer;">NO (RESUME)</button>
+        </div>
+    </div>
+</div>
+
+    <!-- CONFIRMACIÓN ABANDONAR CAMPEONATO (HUB) -->
+<div id="abandon-champ-modal" class="screen" style="display: none; position: absolute; z-index: 10000; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); flex-direction: column; align-items: center; justify-content: center;">
+    <div style="background: #111; padding: 40px; border: 2px solid #555; border-radius: 6px; text-align: center; max-width: 90vw;">
+        <h2 id="abandon-champ-title" style="color: #ff5252; margin-bottom: 30px; font-size: 22px;">ABANDON CHAMPIONSHIP?</h2>
+        <div style="display: flex; gap: 20px; justify-content: center;">
+            <button id="btn-abandon-champ-yes" type="button" style="padding: 12px 30px; background: #9a0007; color: white; border: 2px solid #ff5252; font-weight: bold; cursor: pointer;">YES (ABANDON)</button>
+            <button id="btn-abandon-champ-no" type="button" style="padding: 12px 30px; background: #222; color: white; border: 2px solid #555; font-weight: bold; cursor: pointer;">NO (CANCEL)</button>
+        </div>
+    </div>
+</div>
+<!-- PANTALLA DE IMAGEN WINNER -->
+    <div id="winner-image-screen" class="screen" style="display: none; position: absolute; z-index: 10000; top: 0; left: 0; width: 100%; height: 100%; background: #000; flex-direction: column; align-items: center; justify-content: center;">
+        <img src="covers/winner.webp" alt="Winner" style="max-width: 1000px; width: 95%; box-shadow: 0 10px 30px rgba(0,0,0,0.8);">
+        <button id="btn-winner-close" class="driver-btn" style="flex: none; margin-top: 30px; width: 250px;">CONTINUAR</button>
+    </div>
+</div> <!-- Fin de #game-ui -->
+
+<h2>V16.15 — Safe Tricolor Liveries (V16.12 Core)</h2>
+
+<div id="hud-chassis" class="hud-chassis">
+    <div class="game-arena">
+        <div id="zone-left" class="safe-zone">
+            <div id="content-left" class="ui-content">
+                <div class="info-box"><div class="title">RACE CONTROL</div><div class="info-row">LAP <span id="ui-lap">1/15</span></div><div class="info-row highlight">POS <span id="ui-pos">1º</span></div></div>
+                <div class="info-box"><div class="title">CHRONO</div><div class="info-row">T <span id="ui-time">0:00.00</span></div><div class="info-row">B <span id="ui-best">--:--.--</span></div></div>
+                <div class="minimap-section">
+                    <div class="minimap-label" id="lbl-minimap-title">CIRCUIT</div>
+                    <canvas class="map-canvas-ext" id="minimap-ext" width="140" height="140"></canvas>
+                </div>
+            </div>
+        </div>
+        
+        <div class="canvas-container" style="position: relative;">
+            <canvas id="canvas" width="720" height="420" tabindex="0" style="display: none;"></canvas>
+        </div>
+
+        <div id="zone-right" class="safe-zone">
+            <div id="content-right" class="ui-content">
+                <div class="lcd-panel">
+                    <div class="lcd-vu"><div style="font-size: 9px; text-align: right; color: #3a4a30; font-weight: bold; margin-bottom: 2px;">x1000 RPM</div><div class="lcd-vu-lbl"><span>3</span><span>5</span><span>7</span><span>9</span><span>11</span><span>13</span><span>14</span></div><div class="lcd-segs" id="vu-segments"></div></div>
+                    <div class="lcd-data"><div class="lcd-blk"><span class="lbl">FUEL</span><span class="val" id="ui-fuel">100%</span></div><div class="lcd-ctr"><span class="lbl">GEAR</span><span class="val" id="ui-gear">N</span></div><div class="lcd-blk" style="text-align: right;"><span class="lbl">KM/H</span><span class="val" id="ui-kmh">000</span></div></div>
+                </div>
+                <div class="info-box" id="p-leaderboard">
+                    <div class="title">LEADERBOARD</div>
+                    <div class="info-row highlight">1. SENNA <span>--</span></div>
+                    <div class="info-row">2. MANSELL <span>+1.2</span></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- PANEL PC REDISEÑADO (BASTIDOR INTEGRADO OPCIÓN B) -->
+    <div class="pc-controls-panel">
+        <div class="controls-guide">
+            <h4>CONTROLES / CONTROLS</h4>
+            <ul>
+                <li><b>🡨 🡪 🡩 🡫 / WASD</b> Steer, Gas, Brake / Doblar, Acel, Freno</li>
+                <li><b>X / NUM 0</b> Gear Up / Subir Marcha</li>
+                <li><b>Z / NUM 1</b> Gear Down / Bajar Marcha</li>
+                <li><b>P</b> Pause / Pausa &nbsp;|&nbsp; <b>F</b> Full Screen</li>
+                <li class="note">Gas + Brake / Acel + Freno = RPM Hold / Sostiene RPM</li>
+            </ul>
+        </div>
+        <div id="pc-lcd-slot"></div>
+        <div class="pedals-display">
+            <div id="pedal-brake" class="pedal brake"><div class="pedal-grip"></div><span>BRK</span></div>
+            <div id="pedal-accel" class="pedal accel"><div class="pedal-grip"></div><span>GAS</span></div>
+        </div>
+        <div id="pc-actions-slot"></div>
+    </div>
+</div>
+
+<!-- CONTROLES MÓVILES Y AUXILIARES RESTAURADOS -->
+<div class="controls-container">
+    <div class="left-col">
+        <div class="aux-row">
+            <div class="aux-btn" id="btn-pause">❚❚ PAUSA</div>
+            <div class="aux-btn btn-fs" id="btn-fs">⛶ FS</div>
+            <div class="aux-btn" id="btn-ingame-back" style="background:#9a0007; border-color:#ff5252;">BACK</div>
+        </div>
+        <div class="pad touch-only">
+            <div class="m-btn" id="btn-left">◄</div>
+            <div class="m-btn" id="btn-right">►</div>
+        </div>
+        <div class="spacer-hld touch-only"></div>
+    </div>
+    <div class="right-col touch-only">
+        <div class="pedals">
+            <div class="m-btn wide" id="btn-brake-touch">▼ FRN</div>
+            <div class="m-btn wide" id="btn-accel-touch">▲ ACL</div>
+        </div>
+        <div class="m-btn assist-btn" id="btn-hold">HLD</div>
+    </div>
+</div>
+<script src="core/car_graphics.js"></script>
+<script src="core/ai_profiles.js"></script>
+<script src="core/engine.js"></script>
+<script src="core/menu.js"></script>
+<script src="core/script.js"></script> 
+
+<audio id="menu-bgm" loop>
+    <source src="music/menumusic.mp3" type="audio/mpeg">
+</audio>
+
+<script>
+    (function() {
+        let currentManualLang = 'en';
+        let currentManualTab = 'intro';
+
+        window.manualSetLang = function(lang) {
+            currentManualLang = (lang === 'es') ? 'es' : 'en';
+            document.querySelectorAll('.manual-lang-btn').forEach(b => {
+                b.classList.toggle('active', b.getAttribute('data-mlang') === currentManualLang);
+            });
+            const tabsEn = document.getElementById('manual-tabs-en');
+            const tabsEs = document.getElementById('manual-tabs-es');
+            const blockEn = document.getElementById('manual-lang-en');
+            const blockEs = document.getElementById('manual-lang-es');
+            const sub = document.getElementById('manual-header-sub');
+
+            if (tabsEn) tabsEn.style.display = (currentManualLang === 'en') ? 'flex' : 'none';
+            if (tabsEs) tabsEs.style.display = (currentManualLang === 'es') ? 'flex' : 'none';
+            if (blockEn) blockEn.classList.toggle('active', currentManualLang === 'en');
+            if (blockEs) blockEs.classList.toggle('active', currentManualLang === 'es');
+            if (sub) sub.textContent = (currentManualLang === 'es') ? 'MANUAL DEL USUARIO' : 'USER MANUAL';
+
+            window.manualSetTab(currentManualTab);
+        };
+
+        window.manualSetTab = function(tabId) {
+            currentManualTab = tabId || 'intro';
+            document.querySelectorAll('.manual-tab-btn').forEach(b => {
+                b.classList.toggle('active', b.getAttribute('data-mtab') === currentManualTab);
+            });
+            document.querySelectorAll('.manual-section').forEach(sec => {
+                sec.classList.toggle('active', sec.getAttribute('data-msec') === currentManualTab);
+            });
+            const body = document.querySelector('#about-screen .manual-body');
+            if (body) body.scrollTop = 0;
+        };
+    })();
+</script>
+</body>
+</html>

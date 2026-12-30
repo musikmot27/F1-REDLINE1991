@@ -1,0 +1,269 @@
+/* TIPOGRAFÍA TEKO - ESTILO F1 (Títulos, menús y botones) */
+h2, h3, 
+#menu-list li, .lang-option,
+button, .track-btn, .hub-menu-btn, .driver-btn,
+.setup-logo, .setup-title-box, .panel-header,
+#hub-track-name, .hud-title h2, .hud-title h3 {
+    font-family: 'Teko', sans-serif !important;
+    font-weight: 600 !important;
+    letter-spacing: 1px !important;
+}
+
+/* Ajustes de escala específicos para la fuente Teko */
+#menu-list li { font-size: 28px !important; }
+.lang-option { font-size: 25px !important; }
+.hub-menu-btn, .track-btn, .driver-btn { font-size: 22px !important; padding: 8px !important; }
+.setup-title-box, #hub-track-name, .setup-logo { font-size: 32px !important; }
+.panel-header { font-size: 20px !important; }
+.carousel-back-btn { font-size: 22px !important; padding: 8px 40px !important; }
+
+/* =======================================================
+   ESTILOS DE LA PANTALLA DE SELECCIÓN DE PISTAS
+   ======================================================= */
+#track-screen.active {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 90vh;
+  width: 100%;
+}
+
+.track-carousel-container {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  max-width: 1150px; 
+  margin: 0 auto;
+}
+
+.track-display {
+  display: flex;
+  width: 100%;
+  background-color: #050505;
+  border: 4px solid #5a738c;
+  border-radius: 6px;
+  box-shadow: 0px 10px 30px rgba(0,0,0,0.8);
+  overflow: hidden;
+}
+
+.track-side-panel {
+  width: 320px; 
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between; 
+  background-color: #111;
+  border-right: 4px solid #5a738c;
+  padding: 15px; 
+}
+
+.track-image-wrapper {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px; 
+  background: #000;
+}
+
+.track-image {
+  width: 100%;
+  max-height: 550px; 
+  object-fit: contain; 
+}
+
+.track-hud {
+  color: white;
+  font-family: monospace;
+  text-shadow: 2px 2px 0px #000;
+}
+
+.hud-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 2px solid #333;
+  padding-bottom: 8px;
+  margin-bottom: 12px;
+}
+
+.hud-title h2 { margin: 0; font-size: 1.1rem; color: #fff; text-transform: uppercase; }
+.hud-title h3 { margin: 5px 0 0 0; font-size: 0.85rem; color: #ff3333; text-transform: uppercase; }
+.hud-details p { margin: 4px 0; font-size: 0.85rem; color: #ccc; text-transform: uppercase; line-height: 1.2; }
+.hud-flag { width: 45px; height: auto; border: 2px solid #fff; }
+
+.track-nav-arrows {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 25px;
+  margin: auto 0;
+}
+
+.track-arrow-btn {
+  background-color: #111;
+  color: #ccc;
+  border: 2px solid #333;
+  border-radius: 6px;
+  width: 55px;
+  height: 55px;
+  font-size: 24px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 8px rgba(0,0,0,0.8);
+  transition: all 0.1s;
+}
+
+.track-arrow-btn:hover {
+  background-color: #222;
+  color: #fff;
+  border-color: #5c94fc;
+}
+
+.track-action-buttons {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.track-btn {
+  flex: 1;
+  background-color: #111;
+  color: #ccc;
+  border: 2px solid #333;
+  border-radius: 6px;
+  padding: 10px 0;
+  font-size: 13px;
+  font-weight: bold;
+  font-family: monospace;
+  cursor: pointer;
+  box-shadow: 0 4px 8px rgba(0,0,0,0.8);
+  text-transform: uppercase;
+  transition: all 0.1s;
+}
+
+.track-btn:hover {
+  background-color: #222;
+  color: #fff;
+  border-color: #5c94fc; 
+}
+
+/* =======================================================
+   ESTILOS DE LA PANTALLA DE SETUP
+   ======================================================= */
+#setup-screen { display: none; align-items: center; justify-content: center; min-height: 90vh; width: 100%; }
+#setup-screen.active { display: flex; }
+
+.setup-wrapper {
+  position: relative; width: 100%; max-width: 1150px; aspect-ratio: 16/9;
+  margin: 0 auto; border: 4px solid #5a738c; border-radius: 6px;
+  box-shadow: 0px 10px 30px rgba(0,0,0,0.8); overflow: hidden;
+  background: url('../covers/fondo_garage_nuevo.webp') center/cover no-repeat; 
+}
+
+.setup-top-bar {
+  display: flex; justify-content: space-between; align-items: center;
+  background: #111; border-bottom: 4px solid #cc0000;
+  padding: 15px 30px;
+}
+.setup-logo { font-size: 24px; color: #fff; font-family: sans-serif; font-weight: 900; font-style: italic; }
+.setup-title-box { font-size: 18px; color: #fff; font-weight: bold; font-style: italic; font-family: sans-serif; }
+
+.setup-panels-container {
+  display: flex; justify-content: center; gap: 20px;
+  padding: 15px 30px; position: relative; z-index: 10;
+  align-items: flex-start;
+}
+
+.setup-panel {
+  background: rgba(10, 10, 10, 0.95);
+  border: 2px solid #555; border-radius: 4px;
+  width: 30%; max-width: 230px; overflow: hidden;
+  box-shadow: 0 5px 15px rgba(0,0,0,0.8);
+}
+
+.panel-header {
+  background: #b30000; color: #fff; padding: 8px 12px;
+  font-size: 13px; font-weight: bold; font-style: italic; font-family: sans-serif;
+  border-bottom: 2px solid #333; display: flex; align-items: center; gap: 8px;
+}
+
+.panel-body { padding: 8px; }
+.panel-subheader {
+  color: #fff; font-size: 11px; font-weight: bold; font-family: sans-serif;
+  margin: 10px 0 5px 5px; text-transform: uppercase;
+}
+
+.setup-list { display: flex; flex-direction: column; gap: 2px; list-style: none; padding: 0; margin: 0; }
+.setup-list li {
+  color: #aaa; background: transparent; padding: 8px 10px 8px 30px;
+  font-size: 12px; font-weight: bold; font-family: sans-serif; cursor: pointer;
+  position: relative; transition: all 0.1s; border-bottom: 1px solid #222;
+}
+.setup-list li:hover { color: #fff; background: rgba(255,255,255,0.05); }
+.setup-list li::before { content: '▶'; position: absolute; left: 10px; color: #444; font-size: 9px; top: 10px; }
+.setup-list li::after { content: '▶'; position: absolute; right: 10px; color: #333; font-size: 9px; top: 10px; }
+.setup-list li.active { color: #fff; background: #3a3a3a; border-radius: 2px; border-bottom: none; }
+.setup-list li.active::before { color: #ff3333; }
+.setup-list li.active::after { color: #aaa; }
+.setup-list li.mobile-disabled { opacity: 0.3; pointer-events: none; }
+
+#setup-car-img {
+  position: absolute; left: 50%; bottom: 10%;
+  transform: translateX(-50%); width: 75%; max-width: 900px;
+  z-index: 5; filter: drop-shadow(0px 25px 20px rgba(0,0,0,0.85));
+}
+
+.setup-actions { position: absolute; bottom: 1%; left: 50%; transform: translateX(-50%); width: 400px; z-index: 15; }
+
+#options-screen, #gp-hub-screen, #qualy-results-screen, #race-results-screen { display: none; align-items: center; justify-content: center; min-height: 90vh; width: 100%; }
+#options-screen.active, #gp-hub-screen.active, #qualy-results-screen.active, #race-results-screen.active { display: flex; }
+
+/* =======================================================
+   ESTILOS DEL HUB DE CARRERA (BOTONES NUEVOS)
+   ======================================================= */
+.hub-menu-btn {
+    background-color: #111;
+    color: #ccc;
+    border: 2px solid #333;
+    border-radius: 6px;
+    font-family: 'Segoe UI', Tahoma, sans-serif;
+    font-size: 15px; 
+    padding: 12px;
+    text-align: center;
+    cursor: pointer;
+    width: 100%;
+    margin-bottom: 12px;
+    text-transform: uppercase;
+    box-shadow: 0 4px 8px rgba(0,0,0,0.8);
+    transition: all 0.1s;
+}
+
+.hub-menu-btn:hover {
+    background-color: #222;
+    color: #fff;
+    border-color: #5c94fc;
+}
+
+.hub-menu-btn.hub-race-btn {
+    background-color: #9a0007;
+    color: #fff;
+    border-color: #ff5252;
+}
+
+.hub-menu-btn.hub-race-btn:hover {
+    background-color: #d32f2f;
+    border-color: #fff;
+}
+
+.hub-menu-btn.disabled {
+    background-color: #1a1a1a !important;
+    color: #555 !important;
+    border-color: #222 !important;
+    pointer-events: none;
+    cursor: not-allowed;
+    box-shadow: none;
+}
