@@ -10,7 +10,7 @@ let selectedDriver = '';
 
 function setMenuMusicVolume(audio) {
     if (!audio) return;
-    audio.volume = 0.4;
+    audio.volume = 0.6;
 }
 window.setMenuMusicVolume = setMenuMusicVolume;
 
