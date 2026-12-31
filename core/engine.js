@@ -115,10 +115,18 @@ function initAudio() {
     audioCtx = new AC(); masterGain = audioCtx.createGain(); masterGain.gain.value = 0.6; masterGain.connect(audioCtx.destination);
     engOsc1 = audioCtx.createOscillator(); engOsc2 = audioCtx.createOscillator(); engOsc3 = audioCtx.createOscillator(); engOsc1.type = engOsc2.type = engOsc3.type = 'sawtooth';
     engOsc1.frequency.value = 0; engOsc2.frequency.value = 0; engOsc3.frequency.value = 0;
-    engFreqMaster = audioCtx.createConstantSource(); engFreqMaster.offset.value = 50;
-    osc1FreqScale = audioCtx.createGain(); osc1FreqScale.gain.value = 0.5;
-    osc2FreqScale = audioCtx.createGain(); osc2FreqScale.gain.value = 3.0;
-    osc3FreqScale = audioCtx.createGain(); osc3FreqScale.gain.value = 1.0;
+        engFreqMaster = audioCtx.createConstantSource(); engFreqMaster.offset.value = 3000 / 58;
+    const initCar = (typeof cCar !== 'undefined') ? cCar : null;
+    const initTeam = (initCar && initCar.team) ? String(initCar.team) : '';
+    const initV10 = initTeam.includes('V10');
+    const initV12 = initTeam.includes('V12');
+    const initV12Pitch = initV12 ? 0.8909 : 1.0;
+    const initK1 = ((initCar && initCar.dropOctave) ? 0.5 : 1.0) * initV12Pitch;
+    const initK2 = (initCar ? initCar.harmonicRatio : 1.5) * initV12Pitch;
+    const initK3 = initV10 ? (initK1 * 0.5) : (initK1 * 2.0);
+    osc1FreqScale = audioCtx.createGain(); osc1FreqScale.gain.value = initK1;
+    osc2FreqScale = audioCtx.createGain(); osc2FreqScale.gain.value = initK2;
+    osc3FreqScale = audioCtx.createGain(); osc3FreqScale.gain.value = initK3;
     engFreqMaster.connect(osc1FreqScale); osc1FreqScale.connect(engOsc1.frequency);
     engFreqMaster.connect(osc2FreqScale); osc2FreqScale.connect(engOsc2.frequency);
     engFreqMaster.connect(osc3FreqScale); osc3FreqScale.connect(engOsc3.frequency);
@@ -130,7 +138,7 @@ function initAudio() {
     osc1Hp3 = audioCtx.createBiquadFilter(); osc1Hp3.type = 'highpass'; osc1Hp3.frequency.value = 10;
     engOsc1.connect(osc1Gain); osc1Gain.connect(osc1Hp1); osc1Hp1.connect(osc1Hp2); osc1Hp2.connect(osc1Hp3); osc1Hp3.connect(engGain); 
     
-    osc3Filter = audioCtx.createBiquadFilter(); osc3Filter.type = 'lowpass'; osc3Filter.frequency.value = 20000;
+    osc3Filter = audioCtx.createBiquadFilter(); osc3Filter.type = 'lowpass'; osc3Filter.frequency.value = audioCtx.sampleRate * 0.5;
     engOsc2.connect(osc2Gain); osc2Gain.connect(engGain); 
     engOsc3.connect(osc3Gain); osc3Gain.connect(osc3Filter); osc3Filter.connect(engGain); 
     engGain.connect(engFilter); engFilter.connect(masterGain);
@@ -257,7 +265,7 @@ function updateAudio(thr, hld, k, off, sld, spd, cg) {
         if (osc2FreqScale) osc2FreqScale.gain.setValueAtTime(k2, now);
         if (osc3FreqScale) osc3FreqScale.gain.setValueAtTime(k3, now);
 
-        if (osc3Filter) osc3Filter.frequency.setTargetAtTime(esV10 ? 800 : 20000, now, 0.05);
+        if (osc3Filter) osc3Filter.frequency.setTargetAtTime(esV10 ? 800 : (audioCtx.sampleRate * 0.5), now, 0.05);
 
         const o1V = carRef ? carRef.osc1Vol : 1.0;
         const o2V = carRef ? carRef.osc2Vol : 1.0;
