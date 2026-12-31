@@ -260,6 +260,7 @@ let _audioPrevThr = 0;
 let _audioLastDownshiftTime = -10;
 let _audioLiftPopCooldownUntil = 0;
 let _audioNextMobileCutPop = 0;
+let _audioNextPcCutPop = 0;
 const _isTouchMobileAudio = window.matchMedia && window.matchMedia("(hover: none) or (pointer: coarse)").matches;
 
 
@@ -497,21 +498,29 @@ function updateAudio(thr, hld, k, off, sld, spd, cg) {
         lastAudioGear = cg;
     }
 
-                // Detonaciones secas tipo cambio ascendente en el corte en vacío
+                                // Detonaciones secas tipo cambio ascendente en el corte en vacío
     if (isEngineOn && !hld && typeof revCutActive !== 'undefined' && revCutActive) {
         if (_isTouchMobileAudio) {
             if (thr > 0 && now >= _audioNextMobileCutPop) {
                 triggerPop(0.045 + Math.random() * 0.015, 2.2 + Math.random() * 0.7, 600 + Math.random() * 150);
                 _audioNextMobileCutPop = now + 0.075 + Math.random() * 0.040;
             }
-        } else if (_audioPrevThr > 0 && thr === 0) {
-            if (Math.random() < 0.60) {
-                triggerPop(0.045 + Math.random() * 0.015, 2.2 + Math.random() * 0.7, 600 + Math.random() * 150);
+        } else if (thr > 0 && now >= _audioNextPcCutPop) {
+            triggerPop(0.045 + Math.random() * 0.015, 2.2 + Math.random() * 0.7, 600 + Math.random() * 150);
+            _audioNextPcCutPop = now + (1 / 12);
+            if (Math.random() < 0.45 && typeof canvas !== 'undefined' && typeof BH !== 'undefined' && typeof spawnFl === 'function') {
+                let cS = canvas.height / BH;
+                let flCount = 2 + (Math.random() < 0.5 ? 1 : 0);
+                for (let i = 0; i < flCount; i++) {
+                    spawnFl((canvas.width / 2) + (Math.random() > 0.5 ? 11 * cS : -11 * cS), (330 * cS) + (30 * cS), (Math.random() - 0.5) * cS, (1 + Math.random() * 2) * cS, (4.8 + Math.random() * 4.2) * cS, 9 + Math.random() * 4);
+                }
             }
         }
     } else {
         _audioNextMobileCutPop = 0;
+        _audioNextPcCutPop = 0;
     }
+
 
 
     // Detonación esporádica (sonido + fuego de escape) al soltar acelerador, activa en grilla y pista
@@ -2106,18 +2115,10 @@ function uPhys() {
                 } else {
                     revCutTimer = 0;
                 }
-                        } else if (_isTouchMobileAudio) {
+                                    } else {
                 tRpm = maxRPlayer;
-            } else {
-                const isCutOff = (revCutTick % 3) < 1;
-                revCutTick++;
-                if (isCutOff) {
-                    thr = 0;
-                    tRpm = maxRPlayer - 2400;
-                } else {
-                    tRpm = maxRPlayer + 1400;
-                }
             }
+
 
         } else {
             revCutTimer = 0;
@@ -2195,7 +2196,8 @@ function uPhys() {
     let eBr = isEngineOn ? (((thr===0 && brk===0 && speed>1) || isRevLimited)?(rpm*0.15):0) : ((speed>1)?600:0);
     let lFr = hld ? 0 : (aDr-bFr-drag-rRes-eBr), acc = isNaN(lFr/currentMass)?0:lFr/currentMass; speed+=acc*dt; if(speed<0||isNaN(speed)) speed=0;
     
-    let sFc = Math.max(0.45, 120/Math.max(1, kmh)); if(kmh>150 && brk===0 && Math.abs(cCur)>0.05) { if((cCur>0&&st>0)||(cCur<0&&st<0)) { let mxS=(Math.abs(cCur)*0.5)+0.04; if((cCur>0&&playerX<0)||(cCur<0&&playerX>0)) mxS+=(Math.abs(playerX)/1200*1.5); sFc=Math.min(sFc, mxS); } }
+    let sFc = Math.max(0.45, 120/Math.max(1, kmh)); if(kmh>150 && brk===0 && Math.abs(cCur)>0.05) { if((cCur>0&&st>0)||(cCur<0&&st<0)) { let aCAssist=Math.abs(cCur), dMRat=(off===0 && aCAssist<0.5)?(1.0-(0.45*(1.0-(aCAssist/0.5)))):1.0; let mxS=((aCAssist*0.5)+0.04)/dMRat; if((cCur>0&&playerX<0)||(cCur<0&&playerX>0)) mxS+=(Math.abs(playerX)/1200*1.5); sFc=Math.min(sFc, mxS); } }
+
     let tSt = st*sFc; wheelSteer+=(tSt-wheelSteer)*0.15; if(st===0) wheelSteer*=0.8;
     
     // 2. Modelo de Neumático Elíptico de F1:
@@ -2218,7 +2220,8 @@ function uPhys() {
         let aeroCornerBonus = 1.007 * Math.pow(Math.max(2.0, cDown) / 2.85, 0.24 * aeroCurveW);
         let softCornerBonus = (baseMuAs > 1.75) ? (1.0 + 0.04 * getTireGripMultiplier(tireHealth)) : 1.0;
         let lSp=wheelSteer*(speed*dM), cP=(-cCur*(speed*0.12))/(aeroCornerBonus * softCornerBonus); if(speed<7.0) cP=0; else if(speed<12.0) cP*=(speed-7.0)/5.0;
-                        let sM=Math.max(0.05, 1.0-slideFactor); if(off>0) { let oP=1.0-(off*0.6); if((cCur>0.1&&playerX>0)||(cCur<-0.1&&playerX<0)) oP=1.0-(off*0.85); sM=Math.min(sM, oP); if(gripRecoveryTimer>0) sM=Math.max(0.65, sM); } else if(thr>0 && speed>5) sM=Math.max(0.35, sM);
+                        let sM=Math.max(0.05, 1.0-slideFactor); if(off>0) { let oP=1.0-(off*0.6); if((cCur>0.1&&playerX>0)||(cCur<-0.1&&playerX<0)) oP=1.0-(off*0.85); sM=Math.min(sM, oP); if(gripRecoveryTimer>0) sM=Math.max(0.65, sM); } else { if(thr>0 && speed>5) sM=Math.max(0.35, sM); if(gripRecoveryTimer>0 && ((playerX>0 && wheelSteer<0) || (playerX<0 && wheelSteer>0))) sM=Math.max(0.65, sM); }
+
         let dxLat = (lSp * sM) + cP;
         if (off > 0 && aC > 0.1) {
             let steerToTrack = (playerX > 0 && wheelSteer < -0.05) || (playerX < 0 && wheelSteer > 0.05);
