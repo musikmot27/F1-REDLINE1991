@@ -10,8 +10,7 @@ let selectedDriver = '';
 
 function setMenuMusicVolume(audio) {
     if (!audio) return;
-    const isTouch = window.matchMedia && window.matchMedia('(hover: none) or (pointer: coarse)').matches;
-    audio.volume = isTouch ? 1.0 : 0.4;
+    audio.volume = 0.4;
 }
 window.setMenuMusicVolume = setMenuMusicVolume;
 
