@@ -108,6 +108,7 @@ let audioCtx, masterGain, engOsc1, engOsc2, engOsc3, engGain, engFilter, osc1Gai
 let tireScreechOsc, tireScreechModFilter, tireScreechModGain, tireScreechOutFilter, tireScreechMaster;
 let audioInitialized = false, lastAudioGear = 1, isEngineOn = false, isPaused = false, wasPaused = false; 
 let osc1Hp1, osc1Hp2, osc1Hp3, osc3Filter;
+let v8Osc1, v8Osc2, v8Osc1Scale, v8Osc2Scale, v8Osc1Gain, v8Osc2Gain, v8Osc2Delay, v8Filter, v8Gain;
 let engFreqMaster, osc1FreqScale, osc2FreqScale, osc3FreqScale;
 
 function initAudio() {
@@ -142,6 +143,23 @@ function initAudio() {
     engOsc2.connect(osc2Gain); osc2Gain.connect(engGain); 
     engOsc3.connect(osc3Gain); osc3Gain.connect(osc3Filter); osc3Filter.connect(engGain); 
     engGain.connect(engFilter); engFilter.connect(masterGain);
+    v8Gain = audioCtx.createGain(); v8Gain.gain.value = 0.0001;
+    v8Filter = audioCtx.createBiquadFilter(); v8Filter.type = 'lowpass'; v8Filter.frequency.value = 3500;
+    v8Osc1 = audioCtx.createOscillator(); v8Osc2 = audioCtx.createOscillator();
+    v8Osc1.type = v8Osc2.type = 'sawtooth';
+    v8Osc1.frequency.value = 0; v8Osc2.frequency.value = 0;
+    v8Osc1Scale = audioCtx.createGain(); v8Osc1Scale.gain.value = 0.5;
+    v8Osc2Scale = audioCtx.createGain(); v8Osc2Scale.gain.value = 2.0;
+    v8Osc1Gain = audioCtx.createGain(); v8Osc1Gain.gain.value = 1.0;
+    v8Osc2Gain = audioCtx.createGain(); v8Osc2Gain.gain.value = 1.0;
+    engFreqMaster.connect(v8Osc1Scale); v8Osc1Scale.connect(v8Osc1.frequency);
+    engFreqMaster.connect(v8Osc2Scale); v8Osc2Scale.connect(v8Osc2.frequency);
+    v8Osc1.connect(v8Osc1Gain); v8Osc1Gain.connect(v8Gain);
+    v8Osc2Delay = audioCtx.createDelay(0.05);
+    v8Osc2Delay.delayTime.value = 0.005;
+    v8Osc2.connect(v8Osc2Delay); v8Osc2Delay.connect(v8Osc2Gain); v8Osc2Gain.connect(v8Gain);
+    v8Gain.connect(v8Filter); v8Filter.connect(masterGain);
+
     
     let bS = audioCtx.sampleRate * 2; noiseBuffer = audioCtx.createBuffer(1, bS, audioCtx.sampleRate); let output = noiseBuffer.getChannelData(0); for (let i = 0; i < bS; i++) { output[i] = Math.random() * 2 - 1; }
     
@@ -159,9 +177,10 @@ function initAudio() {
     tireScreechOsc.start();
 
     
-    const t0 = audioCtx.currentTime + 0.02;
+       const t0 = audioCtx.currentTime + 0.02;
     engFreqMaster.start(t0);
     engOsc1.start(t0); engOsc2.start(t0); engOsc3.start(t0);
+    v8Osc1.start(t0); v8Osc2.start(t0);
     aeroSource.start(t0); grassSource.start(t0); tireSource.start(t0);
     lastAudioGear = gear; audioInitialized = true;
 }
@@ -222,6 +241,8 @@ let _audioCarParams = { harmonicRatio: 1.5, dropOctave: false, esV10: false };
 let _audioEngState = -1;
 let _audioLastGrass = -1;
 let _audioLastTire = -1;
+let _v8AudioInit = false;
+let _v8EngState = -1;
 let _audioLastScreech = -1;
 let _audioScreechDrift = 0;
 let _audioScreechNextDrift = 0;
@@ -266,7 +287,21 @@ function updateAudio(thr, hld, k, off, sld, spd, cg) {
         if (osc2FreqScale) osc2FreqScale.gain.setValueAtTime(k2, now);
         if (osc3FreqScale) osc3FreqScale.gain.setValueAtTime(k3, now);
 
-        if (carChanged && osc1FreqScale && osc2FreqScale && osc3FreqScale) {
+                const esV8 = !esV10 && !esV12;
+        if (esV8) {
+            if (!_v8AudioInit && v8Osc1Scale && v8Osc2Scale && v8Osc1Gain && v8Osc2Gain) {
+                _v8AudioInit = true;
+                const v8K1 = (carRef && carRef.dropOctave) ? 0.5 : 1.0;
+                const v8K2 = (carRef && typeof carRef.harmonicRatio === 'number') ? carRef.harmonicRatio : 2.0;
+                const v8O1 = (carRef && typeof carRef.osc1Vol === 'number') ? carRef.osc1Vol : 1.0;
+                const v8O2 = (carRef && typeof carRef.osc2Vol === 'number') ? carRef.osc2Vol : 1.0;
+                const v8Tot = (v8O1 + v8O2) || 1;
+                v8Osc1Scale.gain.setValueAtTime(v8K1, now);
+                v8Osc2Scale.gain.setValueAtTime(v8K2, now);
+                v8Osc1Gain.gain.setValueAtTime((v8O1 / v8Tot) * 2.0, now);
+                v8Osc2Gain.gain.setValueAtTime((v8O2 / v8Tot) * 2.0, now);
+            }
+        } else if (carChanged && osc1FreqScale && osc2FreqScale && osc3FreqScale) {
             const tSync = now + 0.02;
             try { engOsc1.stop(); engOsc1.disconnect(); } catch (e) {}
             try { engOsc2.stop(); engOsc2.disconnect(); } catch (e) {}
@@ -295,6 +330,7 @@ function updateAudio(thr, hld, k, off, sld, spd, cg) {
             engOsc3.start(tSync);
         }
 
+
         const nyq = audioCtx.sampleRate * 0.5;
         if (osc3Filter) {
             osc3Filter.frequency.cancelScheduledValues(now);
@@ -308,9 +344,9 @@ function updateAudio(thr, hld, k, off, sld, spd, cg) {
         osc1Gain.gain.cancelScheduledValues(now);
         osc2Gain.gain.cancelScheduledValues(now);
         osc3Gain.gain.cancelScheduledValues(now);
-        osc1Gain.gain.setValueAtTime((o1V / tot) * 2.0, now);
-        osc2Gain.gain.setValueAtTime((o2V / tot) * 2.0, now);
-        osc3Gain.gain.setValueAtTime((o3V / tot) * 2.0, now);
+                        osc1Gain.gain.setValueAtTime((o1V / tot) * 2.0, now);
+    osc2Gain.gain.setValueAtTime((o2V / tot) * 2.0, now);
+    osc3Gain.gain.setValueAtTime((o3V / tot) * 2.0, now);
 
         const hpF = esV12 ? 140 : 10;
         osc1Hp1.frequency.cancelScheduledValues(now);
@@ -362,22 +398,30 @@ function updateAudio(thr, hld, k, off, sld, spd, cg) {
         engFreqMaster.offset.setTargetAtTime(fM, now, freqTau);
     }
 
+       const activeTeam = (_audioCarRef && _audioCarRef.team) ? String(_audioCarRef.team) : '';
+    const activeIsV8 = !activeTeam.includes('V10') && !activeTeam.includes('V12');
     let engState = !isEngineOn ? 0 : ((thr > 0 && !hld) || hld ? 1 : ((typeof revCutActive !== 'undefined' && revCutActive) ? 3 : 2));
-    if (engState !== _audioEngState) {
+    if (engState !== _audioEngState || activeIsV8 !== (_v8EngState !== -1)) {
         _audioEngState = engState;
+        _v8EngState = activeIsV8 ? engState : -1;
+        const targetGainNode = activeIsV8 ? v8Gain : engGain;
+        const targetFilterNode = activeIsV8 ? v8Filter : engFilter;
+        const standbyGainNode = activeIsV8 ? engGain : v8Gain;
+        if (standbyGainNode) standbyGainNode.gain.setTargetAtTime(0.0001, now, 0.02);
+
         if (engState === 0) {
-            engGain.gain.setTargetAtTime(0.0001, now, 0.3);
+            targetGainNode.gain.setTargetAtTime(0.0001, now, 0.3);
         } else if (engState === 1) {
-            engGain.gain.setTargetAtTime(0.5, now, 0.001);
-            engFilter.frequency.setTargetAtTime(5500, now, 0.001);
+            targetGainNode.gain.setTargetAtTime(0.5, now, 0.001);
+            targetFilterNode.frequency.setTargetAtTime(5500, now, 0.001);
             aeroFilter.frequency.setTargetAtTime(4000, now, 0.1);
         } else if (engState === 3) {
-            engGain.gain.setTargetAtTime(0.42, now, 0.001);
-            engFilter.frequency.setTargetAtTime(1800, now, 0.001);
+            targetGainNode.gain.setTargetAtTime(0.42, now, 0.001);
+            targetFilterNode.frequency.setTargetAtTime(1800, now, 0.001);
             aeroFilter.frequency.setTargetAtTime(1000, now, 0.1);
         } else {
-            engGain.gain.setTargetAtTime(0.35, now, 0.001);
-            engFilter.frequency.setTargetAtTime(3500, now, 0.001);
+            targetGainNode.gain.setTargetAtTime(0.35, now, 0.001);
+            targetFilterNode.frequency.setTargetAtTime(3500, now, 0.001);
             aeroFilter.frequency.setTargetAtTime(1000, now, 0.1);
         }
     }
@@ -387,15 +431,20 @@ function updateAudio(thr, hld, k, off, sld, spd, cg) {
         _audioWasIdling = true;
         const idleGainMod = 0.35 * (1 + idleOffsetNorm * 0.08);
         const idleFiltMod = 3500 - (300 * idleWeight) + (idleOffsetNorm * 240);
-        engGain.gain.setTargetAtTime(Math.max(0.24, idleGainMod), now, 0.028);
-        engFilter.frequency.setTargetAtTime(Math.max(2400, idleFiltMod), now, 0.028);
+        const activeGain = activeIsV8 ? v8Gain : engGain;
+        const activeFilter = activeIsV8 ? v8Filter : engFilter;
+        activeGain.gain.setTargetAtTime(Math.max(0.24, idleGainMod), now, 0.028);
+        activeFilter.frequency.setTargetAtTime(Math.max(2400, idleFiltMod), now, 0.028);
     } else if (_audioWasIdling) {
         _audioWasIdling = false;
         if (engState === 2) {
-            engGain.gain.setTargetAtTime(0.35, now, 0.03);
-            engFilter.frequency.setTargetAtTime(3500, now, 0.03);
+            const activeGain = activeIsV8 ? v8Gain : engGain;
+            const activeFilter = activeIsV8 ? v8Filter : engFilter;
+            activeGain.gain.setTargetAtTime(0.35, now, 0.03);
+            activeFilter.frequency.setTargetAtTime(3500, now, 0.03);
         }
     }
+
 
 
     const targetAero = (engState === 1) ? (0.05 + (k / 350) * 0.1) : ((k / 350) * 0.03);
@@ -4089,7 +4138,7 @@ function loop(cT) {
     if (isRaceFinished && !qCheck && !raceResultsShown) {
         raceFinishTimer += fT;
         
-        if (typeof masterGain !== 'undefined' && masterGain) {
+               if (typeof masterGain !== 'undefined' && masterGain && typeof audioCtx !== 'undefined' && audioCtx) {
             masterGain.gain.setTargetAtTime(0, audioCtx.currentTime, 1.0);
         }
         
