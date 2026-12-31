@@ -493,7 +493,23 @@ if (btnPrev) {
 
 updateCarousel(currentIndex);
 
+window._preloadedTrackImages = [];
+window.addEventListener('load', () => {
+  tracks1991.forEach(t => {
+    const imgLayout = new Image();
+    imgLayout.src = t.image;
+    window._preloadedTrackImages.push(imgLayout);
+
+    if (t.flag) {
+      const imgFlag = new Image();
+      imgFlag.src = t.flag;
+      window._preloadedTrackImages.push(imgFlag);
+    }
+  });
+});
+
 function getTrackReferenceLapTime(index) {
+
     const idx = (typeof index === 'number') ? index : currentIndex;
     const t = tracks1991[idx];
     if (t && t.image && window.TRACK_AI_PROFILES) {
