@@ -247,7 +247,8 @@ function updateAudio(thr, hld, k, off, sld, spd, cg) {
     const now = audioCtx.currentTime;
     const carRef = (typeof cCar !== 'undefined') ? cCar : null;
 
-    if (!_audioCarInit || _audioCarRef !== carRef) {
+       if (!_audioCarInit || _audioCarRef !== carRef) {
+        const carChanged = _audioCarInit && (_audioCarRef !== carRef);
         _audioCarInit = true;
         _audioCarRef = carRef;
         const teamStr = (carRef && carRef.team) ? String(carRef.team) : '';
@@ -265,21 +266,61 @@ function updateAudio(thr, hld, k, off, sld, spd, cg) {
         if (osc2FreqScale) osc2FreqScale.gain.setValueAtTime(k2, now);
         if (osc3FreqScale) osc3FreqScale.gain.setValueAtTime(k3, now);
 
-        if (osc3Filter) osc3Filter.frequency.setTargetAtTime(esV10 ? 800 : (audioCtx.sampleRate * 0.5), now, 0.05);
+        if (carChanged && osc1FreqScale && osc2FreqScale && osc3FreqScale) {
+            const tSync = now + 0.02;
+            try { engOsc1.stop(); engOsc1.disconnect(); } catch (e) {}
+            try { engOsc2.stop(); engOsc2.disconnect(); } catch (e) {}
+            try { engOsc3.stop(); engOsc3.disconnect(); } catch (e) {}
+            osc1FreqScale.disconnect();
+            osc2FreqScale.disconnect();
+            osc3FreqScale.disconnect();
+
+            engOsc1 = audioCtx.createOscillator();
+            engOsc2 = audioCtx.createOscillator();
+            engOsc3 = audioCtx.createOscillator();
+            engOsc1.type = engOsc2.type = engOsc3.type = 'sawtooth';
+            engOsc1.frequency.value = 0;
+            engOsc2.frequency.value = 0;
+            engOsc3.frequency.value = 0;
+
+            osc1FreqScale.connect(engOsc1.frequency);
+            osc2FreqScale.connect(engOsc2.frequency);
+            osc3FreqScale.connect(engOsc3.frequency);
+            engOsc1.connect(osc1Gain);
+            engOsc2.connect(osc2Gain);
+            engOsc3.connect(osc3Gain);
+
+            engOsc1.start(tSync);
+            engOsc2.start(tSync);
+            engOsc3.start(tSync);
+        }
+
+        const nyq = audioCtx.sampleRate * 0.5;
+        if (osc3Filter) {
+            osc3Filter.frequency.cancelScheduledValues(now);
+            osc3Filter.frequency.setValueAtTime(esV10 ? 800 : nyq, now);
+        }
 
         const o1V = carRef ? carRef.osc1Vol : 1.0;
         const o2V = carRef ? carRef.osc2Vol : 1.0;
         const o3V = carRef ? carRef.osc3Vol : 1.0;
         const tot = (o1V + o2V + o3V) || 1;
-        osc1Gain.gain.setTargetAtTime((o1V / tot) * 2.0, now, 0.05);
-        osc2Gain.gain.setTargetAtTime((o2V / tot) * 2.0, now, 0.05);
-        osc3Gain.gain.setTargetAtTime((o3V / tot) * 2.0, now, 0.05);
+        osc1Gain.gain.cancelScheduledValues(now);
+        osc2Gain.gain.cancelScheduledValues(now);
+        osc3Gain.gain.cancelScheduledValues(now);
+        osc1Gain.gain.setValueAtTime((o1V / tot) * 2.0, now);
+        osc2Gain.gain.setValueAtTime((o2V / tot) * 2.0, now);
+        osc3Gain.gain.setValueAtTime((o3V / tot) * 2.0, now);
 
         const hpF = esV12 ? 140 : 10;
-        osc1Hp1.frequency.setTargetAtTime(hpF, now, 0.1);
-        osc1Hp2.frequency.setTargetAtTime(hpF, now, 0.1);
-        osc1Hp3.frequency.setTargetAtTime(hpF, now, 0.1);
+        osc1Hp1.frequency.cancelScheduledValues(now);
+        osc1Hp2.frequency.cancelScheduledValues(now);
+        osc1Hp3.frequency.cancelScheduledValues(now);
+        osc1Hp1.frequency.setValueAtTime(hpF, now);
+        osc1Hp2.frequency.setValueAtTime(hpF, now);
+        osc1Hp3.frequency.setValueAtTime(hpF, now);
     }
+
 
     const carAudioMaxRpm = (carRef && carRef.maxRpm) ? carRef.maxRpm : 15100;
     const physMaxRpm = (typeof maxR !== 'undefined' && maxR > 3000) ? maxR : 15100;
