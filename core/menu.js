@@ -8,14 +8,23 @@ let currentCarIndex = 0;
 let lastSelectedCarIndex = 0;
 let selectedDriver = ''; 
 
+function setMenuMusicVolume(audio) {
+    if (!audio) return;
+    const isTouch = window.matchMedia && window.matchMedia('(hover: none) or (pointer: coarse)').matches;
+    audio.volume = isTouch ? 1.0 : 0.4;
+}
+window.setMenuMusicVolume = setMenuMusicVolume;
+
 function reproducirMusicaPrincipal() {
     let audio = document.getElementById('menu-bgm');
+    if (audio) setMenuMusicVolume(audio);
     if (audio && !audio.src.includes('menumusic.mp3')) {
         audio.src = 'music/menumusic.mp3';
         audio.currentTime = 0;
         audio.play().catch(e => console.log(e));
     }
 }
+
 
 // ==========================================
 // BASE DE DATOS E IMÁGENES
@@ -39,6 +48,12 @@ const f1Teams1991 = [
 const teamImages = {};
 f1Teams1991.forEach(team => {
     const imagen = new Image();
+    imagen.onload = () => {
+        if (currentState === 'carousel' && f1Teams1991[currentCarIndex] && f1Teams1991[currentCarIndex].id === team.id) {
+            const cvsC = document.getElementById('carousel-canvas');
+            if (cvsC) dibujarF1(cvsC.getContext('2d'), team);
+        }
+    };
     imagen.src = team.img;
     teamImages[team.id] = imagen;
 });
@@ -205,7 +220,8 @@ window.applyLanguageUI = applyLanguageUI;
 
 function irAlMenu(lang) {
     reproducirMusicaPrincipal();
-    document.getElementById('menu-bgm').volume = 0.4;
+    setMenuMusicVolume(document.getElementById('menu-bgm'));
+
     userLang = lang;
     applyLanguageUI(lang);
 
@@ -270,6 +286,17 @@ document.addEventListener('DOMContentLoaded', () => {
 // CARRUSEL DE AUTOS
 // ==========================================
 function dibujarF1(ctx, team) {
+    const cvs = ctx.canvas;
+    const dpr = Math.min(window.devicePixelRatio || 1, 3);
+    const targetW = Math.round(600 * dpr);
+    const targetH = Math.round(200 * dpr);
+    if (cvs.width !== targetW || cvs.height !== targetH) {
+        cvs.width = targetW;
+        cvs.height = targetH;
+    }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
     ctx.clearRect(0, 0, 600, 200);
     const img = teamImages[team.id];
     if (img.complete && img.naturalWidth !== 0) {

@@ -3,10 +3,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>F1 1991 - Versión 16.15 (V16.12 Core + Safe Tricolor Liveries)</title>
+    <title>F1 REDLINE 1991</title>
     
-    <link rel="stylesheet" href="styles/ui.css">
-    <link rel="stylesheet" href="styles/style.css">
+    <link rel="stylesheet" href="styles/ui.css?v=20">
+    <link rel="stylesheet" href="styles/style.css?v=20">
     <link href="https://fonts.googleapis.com/css2?family=Teko:wght@400;600;700&display=swap" rel="stylesheet">
     
     <style>
@@ -63,28 +63,8 @@
         #content-right { width: 140px; }
         #p-leaderboard { display: none; }
 
-        @media (max-width: 999px) and (orientation: portrait) {
-            .game-arena { flex-direction: column; }
-            #content-left { display: flex; flex-direction: row; width: 100%; max-width: 720px; justify-content: space-between; align-items: stretch; height: 100px; gap: 10px; }
-            #content-right { flex-direction: row; width: 100%; max-width: 720px; justify-content: space-between; }
-            .lcd-panel { width: 100%; flex-direction: row; align-items: center; justify-content: space-between; }
-            .lcd-vu { border-bottom: none; border-right: 2px solid rgba(26, 34, 20, 0.3); padding-right: 15px; padding-bottom: 0; margin-bottom: 0; margin-right: 5px; flex: 1; }
-            .lcd-data { flex: 2; gap: 10px; justify-content: space-around; }
-            .info-box { flex: 1; justify-content: space-evenly; }
-            canvas.map-canvas-ext { height: 100%; width: auto; aspect-ratio: 1/1; margin: 0; }
-        }
-
         body.fs-mode { padding: 0 !important; margin: 0 !important; background: #000 !important; height: 100vh !important; width: 100vw !important; display: flex !important; flex-direction: column !important; align-items: center !important; justify-content: center !important; overflow: hidden !important; }
         body.fs-mode h2 { display: none !important; }
-        
-        @media (orientation: landscape) and ((hover: none) or (pointer: coarse)) {
-            body.fs-mode .game-arena { display: block; position: static; }
-            body.fs-mode .canvas-container { position: absolute !important; top: 50% !important; left: 50% !important; transform: translate(-50%, -50%) !important; height: 100vh !important; width: auto !important; max-width: calc(100vw - 340px) !important; aspect-ratio: 720 / 420 !important; border: none !important; border-radius: 0 !important; }
-            body.fs-mode .controls-container { position: absolute !important; bottom: 20px !important; left: 0 !important; right: 0 !important; width: 100vw !important; max-width: none !important; padding: 0 15px !important; z-index: 30 !important; }
-            body.fs-mode .left-col, body.fs-mode .right-col { width: 140px !important; }
-            body.fs-mode .m-btn { width: 65px !important; height: 65px !important; font-size: 24px !important; }
-            body.fs-mode .start-btn { width: 60px !important; height: 60px !important; font-size: 11px !important; }
-        }
 
         @media (hover: hover) and (pointer: fine) {
             .touch-only { display: none !important; }
@@ -1029,6 +1009,527 @@ body.fs-mode .controls-container + .controls-container { display: none !importan
             font-size: 42px !important;
         }
     }
+
+    /* =========================================================
+       MODO SOLO HORIZONTAL + BASTIDORES MÓVILES ESTILO PC
+       (Aislado a táctiles / pantallas < 1000px; NO afecta PC)
+       ========================================================= */
+    #rotate-overlay {
+        display: none;
+        position: fixed;
+        inset: 0;
+        z-index: 999990;
+        background: radial-gradient(circle at center, #14171f 0%, #040507 100%);
+        color: #f0f0f0;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        padding: 24px;
+        font-family: 'Segoe UI', Tahoma, sans-serif;
+    }
+    .rotate-box {
+        max-width: 340px;
+        background: #0c0e12;
+        border: 2px solid #d32f2f;
+        border-radius: 10px;
+        padding: 26px 22px;
+        box-shadow: 0 0 35px rgba(211, 47, 47, 0.3);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 12px;
+    }
+    .rotate-icon {
+        width: 46px;
+        height: 76px;
+        border: 3px solid #ffcc00;
+        border-radius: 8px;
+        position: relative;
+        animation: rotatePhoneAnim 2s ease-in-out infinite;
+    }
+    .rotate-icon::after {
+        content: '';
+        position: absolute;
+        bottom: 6px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 14px;
+        height: 3px;
+        background: #ffcc00;
+        border-radius: 2px;
+    }
+    @keyframes rotatePhoneAnim {
+        0%, 20% { transform: rotate(0deg); }
+        50%, 80% { transform: rotate(-90deg); }
+        100% { transform: rotate(0deg); }
+    }
+    .rotate-title {
+        font-family: 'Teko', sans-serif;
+        font-size: 30px;
+        font-weight: 700;
+        letter-spacing: 1.5px;
+        color: #ffcc00;
+        line-height: 1;
+    }
+    .rotate-msg {
+        font-size: 13px;
+        color: #d0d4dc;
+        line-height: 1.45;
+        margin: 0;
+    }
+
+    /* Bloquear orientación vertical en dispositivos táctiles */
+    @media ((hover: none) or (pointer: coarse)) and (orientation: portrait) {
+        #rotate-overlay { display: flex !important; }
+        body:not(.ff-blocked) > *:not(#rotate-overlay):not(#ff-blocker) {
+            visibility: hidden !important;
+            pointer-events: none !important;
+        }
+    }
+
+    @media (hover: none) or (pointer: coarse), (max-width: 999px) {
+        body > h2 { display: none !important; }
+        .hud-chassis:not(:has(#canvas[style*="block"])) { display: none !important; }
+        .pc-controls-panel,
+        body.fs-mode .pc-controls-panel { display: none !important; }
+    }
+    @media (hover: none) or (pointer: coarse) {
+        #opt-trans-man { opacity: 0.3 !important; pointer-events: none !important; }
+        #btn-open-controls {
+            opacity: 0.35 !important;
+            pointer-events: none !important;
+            background: #1a1a1a !important;
+            border-color: #333 !important;
+            color: #777 !important;
+            cursor: not-allowed !important;
+        }
+    }
+
+    /* MÓVIL HORIZONTAL (LANDSCAPE): 2 BASTIDORES LATERALES ESTILO PC + CANVAS ALTURA COMPLETA */
+    @media ((hover: none) or (pointer: coarse)) and (orientation: landscape) {
+        body:has(#canvas[style*="block"]),
+        body.fs-mode {
+            padding: 4px !important;
+            margin: 0 !important;
+            background: #040507 !important;
+            height: 100dvh !important;
+            min-height: 100dvh !important;
+            width: 100vw !important;
+            display: flex !important;
+            flex-direction: row !important;
+            align-items: stretch !important;
+            justify-content: center !important;
+            overflow: hidden !important;
+        }
+
+        /* Ocultar contenedor legacy vacío (left-col y right-col viven dentro de los bastidores) */
+        .controls-container,
+        body.fs-mode .controls-container {
+            display: none !important;
+        }
+
+        body:has(#canvas[style*="block"]) .hud-chassis,
+        body.fs-mode .hud-chassis {
+            display: flex !important;
+            flex-direction: row !important;
+            align-items: stretch !important;
+            justify-content: center !important;
+            width: 100% !important;
+            height: 100% !important;
+            max-width: none !important;
+            margin: 0 !important;
+            padding: 0 !important;
+        }
+
+        body:has(#canvas[style*="block"]) .game-arena,
+        body.fs-mode .game-arena {
+            display: flex !important;
+            flex-direction: row !important;
+            align-items: stretch !important;
+            justify-content: center !important;
+            gap: 5px !important;
+            width: 100% !important;
+            height: 100% !important;
+            max-width: none !important;
+            position: static !important;
+        }
+
+        /* Bastidores izquierdo y derecho con estética del HUD de PC */
+        body:has(#canvas[style*="block"]) #zone-left,
+        body:has(#canvas[style*="block"]) #zone-right,
+        body.fs-mode #zone-left,
+        body.fs-mode #zone-right {
+            position: relative !important;
+            top: auto !important;
+            left: auto !important;
+            flex: 1 1 0 !important;
+            min-width: 146px !important;
+            max-width: 215px !important;
+            height: 100% !important;
+            background: #0c0e12 !important;
+            border: 1px solid #2a303b !important;
+            border-radius: 6px !important;
+            padding: 5px !important;
+            box-shadow: 0 6px 20px rgba(0,0,0,0.85), inset 0 1px 0 rgba(255,255,255,0.04) !important;
+            display: flex !important;
+            align-items: stretch !important;
+            justify-content: stretch !important;
+            z-index: 20 !important;
+        }
+
+        #content-left,
+        #content-right {
+            width: 100% !important;
+            height: 100% !important;
+            display: flex !important;
+            flex-direction: column !important;
+            justify-content: space-between !important;
+            align-items: stretch !important;
+            gap: 4px !important;
+            transform: none !important;
+            overflow: hidden !important;
+        }
+
+        /* Lienzo central a altura completa y máxima nitidez */
+        body:has(#canvas[style*="block"]) .canvas-container,
+        body.fs-mode .canvas-container {
+            position: relative !important;
+            top: auto !important;
+            left: auto !important;
+            transform: none !important;
+            align-self: center !important;
+            height: 100% !important;
+            max-height: 100% !important;
+            width: auto !important;
+            max-width: calc(100vw - 310px) !important;
+            aspect-ratio: 720 / 420 !important;
+            border: 1px solid #2a303b !important;
+            border-radius: 4px !important;
+            box-shadow: 0 0 18px rgba(0,0,0,0.9) !important;
+            flex-shrink: 0 !important;
+        }
+
+        /* Cajas de telemetría izquierda (estética PC #090a0d) */
+        #content-left .info-box {
+            background: #090a0d !important;
+            border: 1px solid #191d24 !important;
+            border-radius: 4px !important;
+            padding: 4px 7px !important;
+            font-size: 11px !important;
+            gap: 2px !important;
+            box-shadow: none !important;
+            flex-shrink: 0 !important;
+        }
+        #content-left .info-box .title {
+            font-size: 9px !important;
+            letter-spacing: 0.8px !important;
+            border-bottom: 1px solid #191d24 !important;
+            padding-bottom: 2px !important;
+            margin-bottom: 2px !important;
+        }
+                #content-left .info-row span {
+            font-size: 13px !important;
+        }
+
+        /* Leaderboard móvil de 2 columnas (1-13 | 14-26) entre CHRONO y controles */
+        #content-left #p-leaderboard {
+            display: flex !important;
+            flex: 1 1 auto !important;
+            min-height: 0 !important;
+            padding: 3px 4px !important;
+            overflow: hidden !important;
+            justify-content: stretch !important;
+        }
+        #content-left #p-leaderboard .lb-mob-cols {
+            display: grid !important;
+            grid-template-columns: 1fr 1fr !important;
+            width: 100% !important;
+            height: 100% !important;
+            min-height: 0 !important;
+        }
+        #content-left #p-leaderboard .lb-mob-col {
+            display: flex !important;
+            flex-direction: column !important;
+            justify-content: space-between !important;
+            min-width: 0 !important;
+            padding-right: 3px !important;
+            overflow: hidden !important;
+        }
+        #content-left #p-leaderboard .lb-mob-col-r {
+            padding-right: 0 !important;
+            padding-left: 4px !important;
+            border-left: 1px solid #2a303b !important;
+        }
+        #content-left #p-leaderboard .info-row {
+            display: flex !important;
+            justify-content: flex-start !important;
+            align-items: center !important;
+            gap: 2px !important;
+            line-height: 1.05 !important;
+            color: #c8ced8 !important;
+            min-width: 0 !important;
+        }
+        #content-left #p-leaderboard .info-row.highlight {
+            color: #ffcc00 !important;
+        }
+        #content-left #p-leaderboard .info-row span {
+            font-size: 7.5px !important;
+            color: inherit !important;
+            line-height: 1.05 !important;
+        }
+        #content-left #p-leaderboard .lb-pos {
+            flex-shrink: 0 !important;
+            width: 15px !important;
+            text-align: right !important;
+        }
+        #content-left #p-leaderboard .lb-name {
+            flex: 1 1 auto !important;
+            min-width: 0 !important;
+            overflow: hidden !important;
+            text-overflow: ellipsis !important;
+            white-space: nowrap !important;
+        }
+
+
+        /* Display LCD en la parte superior del bastidor derecho */
+        #content-right .lcd-panel {
+            width: 100% !important;
+            padding: 5px 7px !important;
+            border: 3px solid #1a1a1a !important;
+            border-radius: 4px !important;
+            box-shadow: inset 1px 1px 6px rgba(0,0,0,0.45) !important;
+            flex-shrink: 0 !important;
+        }
+        #content-right .lcd-vu {
+            padding-bottom: 3px !important;
+            margin-bottom: 3px !important;
+        }
+        #content-right .lcd-vu-lbl { font-size: 8.5px !important; }
+        #content-right .lcd-segs { height: 8px !important; }
+        #content-right .lcd-blk span.lbl,
+        #content-right .lcd-ctr span.lbl { font-size: 8.5px !important; margin-bottom: 1px !important; }
+        #content-right .lcd-blk span.val { font-size: 14px !important; }
+        #content-right .lcd-ctr span.val { font-size: 20px !important; }
+
+        /* Minimapa integrado debajo del LCD en el bastidor derecho */
+        #content-right .minimap-section {
+            display: flex !important;
+            flex-direction: column !important;
+            align-items: center !important;
+            justify-content: center !important;
+            flex: 1 1 auto !important;
+            min-height: 0 !important;
+            width: 100% !important;
+            background: #090a0d !important;
+            border: 1px solid #191d24 !important;
+            border-radius: 4px !important;
+            padding: 3px 4px !important;
+            gap: 2px !important;
+            overflow: hidden !important;
+        }
+        #content-right .minimap-label {
+            display: block !important;
+            width: 100% !important;
+            color: #5c94fc !important;
+            font-family: monospace !important;
+            font-size: 8.5px !important;
+            font-weight: bold !important;
+            letter-spacing: 0.8px !important;
+            text-transform: uppercase !important;
+            border-bottom: 1px solid #191d24 !important;
+            padding-bottom: 2px !important;
+            flex-shrink: 0 !important;
+        }
+        #content-right canvas.map-canvas-ext {
+            width: auto !important;
+            height: clamp(76px, 31dvh, 134px) !important;
+            max-height: calc(100% - 16px) !important;
+            max-width: 100% !important;
+            aspect-ratio: 1 / 1 !important;
+            background: #0d0f13 !important;
+            border: 1px solid #191d24 !important;
+            border-radius: 4px !important;
+            box-shadow: none !important;
+            margin: auto 0 !important;
+        }
+
+        /* Controles integrados al fondo de cada bastidor */
+        #content-left .left-col,
+        #content-right .right-col {
+            width: 100% !important;
+            display: flex !important;
+            flex-direction: column !important;
+            gap: 5px !important;
+            margin-top: auto !important;
+            flex-shrink: 0 !important;
+            user-select: none !important;
+            -webkit-user-select: none !important;
+        }
+        .spacer-hld { display: none !important; }
+
+        /* Fila auxiliar (PAUSA / FS / BACK) estilo botones PC */
+        #content-left .aux-row {
+            display: flex !important;
+            gap: 4px !important;
+            width: 100% !important;
+        }
+        #content-left .aux-btn {
+            height: 28px !important;
+            flex: 1 1 0 !important;
+            border-radius: 4px !important;
+            font-size: 8.5px !important;
+            font-weight: bold !important;
+            letter-spacing: 0.1px !important;
+            padding: 0 1px !important;
+            white-space: nowrap !important;
+            box-shadow: none !important;
+        }
+        #content-left #btn-pause {
+            background: #222730 !important;
+            border: 1px solid #555f70 !important;
+            color: #f0f2f5 !important;
+        }
+        #content-left #btn-pause.active {
+            background: #333b49 !important;
+            border-color: #ffcc00 !important;
+            color: #ffcc00 !important;
+        }
+        #content-left #btn-fs {
+            background: #1a3048 !important;
+            border: 1px solid #3b6b9a !important;
+            color: #e6f0ff !important;
+        }
+        #content-left #btn-ingame-back {
+            background: #a51c1c !important;
+            border: 1px solid #e14b4b !important;
+            color: #ffffff !important;
+        }
+
+        /* Botones direccionales (estilo levas metálicas de volante F1) */
+        #content-left .pad {
+            display: flex !important;
+            gap: 5px !important;
+            width: 100% !important;
+        }
+        #content-left #btn-left,
+        #content-left #btn-right {
+            flex: 1 1 0 !important;
+            width: auto !important;
+            height: clamp(56px, 18dvh, 76px) !important;
+            background: linear-gradient(180deg, #272c36 0%, #111419 100%) !important;
+            border: 2px solid #485060 !important;
+            border-top-color: #6b768c !important;
+            border-bottom: 4px solid #090b0e !important;
+            border-radius: 6px !important;
+            color: #d6dce6 !important;
+            font-size: 24px !important;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.75), inset 0 1px 1px rgba(255,255,255,0.12) !important;
+            transition: transform 0.06s, background 0.06s, box-shadow 0.06s !important;
+        }
+        #content-left #btn-left:active,
+        #content-left #btn-left.active,
+        #content-left #btn-right:active,
+        #content-left #btn-right.active {
+            background: linear-gradient(180deg, #e53935 0%, #9a0007 100%) !important;
+            border-color: #ff6e6e !important;
+            border-bottom-width: 2px !important;
+            color: #ffffff !important;
+            transform: translateY(2px) !important;
+            box-shadow: 0 0 14px rgba(229, 57, 53, 0.55) !important;
+        }
+
+        /* Pedales táctiles estilo HUD de PC (BRK ancho/bajo + GAS angosto/alto con grip metálico) */
+        #content-right .pedals {
+            display: flex !important;
+            align-items: flex-end !important;
+            justify-content: space-between !important;
+            gap: 8px !important;
+            width: 100% !important;
+            padding: 0 2px !important;
+        }
+        #content-right #btn-brake-touch,
+        #content-right #btn-accel-touch {
+            position: relative !important;
+            background: linear-gradient(to bottom, #35383e, #121417) !important;
+            border: 2px solid #5a606c !important;
+            border-bottom: 4px solid #0b0c0f !important;
+            border-radius: 4px 4px 2px 2px !important;
+            display: flex !important;
+            align-items: flex-end !important;
+            justify-content: center !important;
+            padding-bottom: 5px !important;
+            font-family: 'Segoe UI', Tahoma, sans-serif !important;
+            font-weight: 800 !important;
+            font-size: 11px !important;
+            letter-spacing: 0.5px !important;
+            color: #b5bcc8 !important;
+            box-shadow: 0 5px 10px rgba(0,0,0,0.75), inset 0 1px 2px rgba(255,255,255,0.2) !important;
+            transition: transform 0.06s, background 0.06s, box-shadow 0.06s !important;
+            overflow: hidden !important;
+        }
+        #content-right #btn-brake-touch::before,
+        #content-right #btn-accel-touch::before {
+            content: '' !important;
+            position: absolute !important;
+            top: 5px !important;
+            left: 14% !important;
+            width: 72% !important;
+            height: calc(100% - 24px) !important;
+            background: repeating-linear-gradient(0deg, transparent, transparent 3px, rgba(0,0,0,0.65) 3px, rgba(0,0,0,0.65) 5px) !important;
+            pointer-events: none !important;
+            opacity: 0.85 !important;
+        }
+        #content-right #btn-brake-touch {
+            width: 52% !important;
+            height: clamp(48px, 15dvh, 62px) !important;
+        }
+        #content-right #btn-accel-touch {
+            width: 44% !important;
+            height: clamp(62px, 19.5dvh, 78px) !important;
+            border-radius: 3px 3px 2px 2px !important;
+        }
+        #content-right #btn-brake-touch:active,
+        #content-right #btn-brake-touch.active,
+        #content-right #btn-accel-touch:active,
+        #content-right #btn-accel-touch.active {
+            background: linear-gradient(to bottom, #f0f0f0, #a8a8a8) !important;
+            border-color: #ffffff !important;
+            border-bottom: 2px solid #666666 !important;
+            color: #000000 !important;
+            transform: translateY(2px) !important;
+            box-shadow: 0 0 14px rgba(255, 255, 255, 0.55), inset 0 -2px 5px rgba(0,0,0,0.3) !important;
+        }
+        #content-right #btn-brake-touch.active::before,
+        #content-right #btn-accel-touch.active::before {
+            opacity: 0.3 !important;
+        }
+
+        /* Botón HLD (estilo interruptor táctico ámbar de cabina F1) */
+        #content-right #btn-hold {
+            width: 100% !important;
+            height: 40px !important;
+            background: linear-gradient(180deg, #2d2405 0%, #141002 100%) !important;
+            border: 1.5px solid #b88d0a !important;
+            border-bottom: 3px solid #614903 !important;
+            border-radius: 5px !important;
+            color: #ffcc00 !important;
+            font-size: 13px !important;
+            font-weight: 800 !important;
+            letter-spacing: 1.4px !important;
+            box-shadow: 0 3px 8px rgba(0,0,0,0.7), inset 0 1px 0 rgba(255,204,0,0.18) !important;
+            transition: transform 0.06s, background 0.06s !important;
+        }
+        #content-right #btn-hold:active,
+        #content-right #btn-hold.active {
+            background: linear-gradient(180deg, #ffd740 0%, #ffb300 100%) !important;
+            border-color: #ffffff !important;
+            border-bottom-width: 1.5px !important;
+            color: #000000 !important;
+            transform: translateY(1px) !important;
+            box-shadow: 0 0 12px rgba(255, 204, 0, 0.65) !important;
+        }
+    }
 </style>
 </head>
 <body>
@@ -1044,6 +1545,17 @@ body.fs-mode .controls-container + .controls-container { display: none !importan
         <p class="ff-msg">
             Este navegador no es compatible con este juego.<br>
             Por favor, abre el juego desde <b>Microsoft Edge</b> o <b>Google Chrome</b>.
+        </p>
+    </div>
+</div>
+
+<div id="rotate-overlay">
+    <div class="rotate-box">
+        <div class="rotate-icon"></div>
+        <div class="rotate-title">LANDSCAPE MODE / MODO HORIZONTAL</div>
+        <p class="rotate-msg">
+            Please rotate your device horizontally to play <b>F1 REDLINE 1991</b>.<br><br>
+            Girá tu celular a posición <b>horizontal</b> para jugar.
         </p>
     </div>
 </div>
@@ -1867,9 +2379,9 @@ body.fs-mode .controls-container + .controls-container { display: none !importan
     </div>
 </div>
 <!-- PANTALLA DE IMAGEN WINNER -->
-    <div id="winner-image-screen" class="screen" style="display: none; position: absolute; z-index: 10000; top: 0; left: 0; width: 100%; height: 100%; background: #000; flex-direction: column; align-items: center; justify-content: center;">
-        <img src="covers/winner.webp" alt="Winner" style="max-width: 1000px; width: 95%; box-shadow: 0 10px 30px rgba(0,0,0,0.8);">
-        <button id="btn-winner-close" class="driver-btn" style="flex: none; margin-top: 30px; width: 250px;">CONTINUAR</button>
+    <div id="winner-image-screen" class="screen" style="display: none; position: absolute; z-index: 10000; top: 0; left: 0; width: 100%; height: 100%; background: #000; flex-direction: column; align-items: center; justify-content: center; padding: 12px; gap: 14px;">
+        <img src="covers/winner.webp" alt="Winner" style="max-width: 95vw; max-height: 74dvh; width: auto; height: auto; object-fit: contain; box-shadow: 0 10px 30px rgba(0,0,0,0.8);">
+        <button id="btn-winner-close" class="driver-btn" style="flex: none; margin-top: 0; width: 250px; max-width: 80vw;">CONTINUAR</button>
     </div>
 </div> <!-- Fin de #game-ui -->
 
@@ -1950,11 +2462,11 @@ body.fs-mode .controls-container + .controls-container { display: none !importan
         <div class="m-btn assist-btn" id="btn-hold">HLD</div>
     </div>
 </div>
-<script src="core/car_graphics.js"></script>
-<script src="core/ai_profiles.js"></script>
-<script src="core/engine.js"></script>
-<script src="core/menu.js"></script>
-<script src="core/script.js"></script> 
+<script src="core/car_graphics.js?v=20"></script>
+<script src="core/ai_profiles.js?v=20"></script>
+<script src="core/engine.js?v=21"></script>
+<script src="core/menu.js?v=20"></script>
+<script src="core/script.js?v=20"></script>
 
 <audio id="menu-bgm" loop>
     <source src="music/menumusic.mp3" type="audio/mpeg">
@@ -1996,6 +2508,55 @@ body.fs-mode .controls-container + .controls-container { display: none !importan
             const body = document.querySelector('#about-screen .manual-body');
             if (body) body.scrollTop = 0;
         };
+
+        // En móvil Android: deshabilitar caja MANUAL y activar pantalla completa desde el primer toque en horizontal
+        const isTouchMobile = window.matchMedia && window.matchMedia('(hover: none) or (pointer: coarse)').matches;
+        if (isTouchMobile) {
+            const optMan = document.getElementById('opt-trans-man');
+            const optAuto = document.querySelector('.setup-list[data-type="trans"] li[data-val="auto"]');
+            if (optMan) {
+                optMan.classList.add('mobile-disabled');
+                optMan.classList.remove('active');
+            }
+            if (optAuto) optAuto.classList.add('active');
+            window.isManualTrans = false;
+
+            const btnOpenCtrl = document.getElementById('btn-open-controls');
+            if (btnOpenCtrl) {
+                btnOpenCtrl.disabled = true;
+                btnOpenCtrl.classList.add('mobile-disabled');
+            }
+
+            const tryMobileFullscreen = () => {
+                if (window.innerWidth <= window.innerHeight) return;
+                if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+                    const el = document.documentElement;
+                    const req = el.requestFullscreen || el.webkitRequestFullscreen;
+                    if (req) {
+                        try {
+                            const p = req.call(el);
+                            if (p && typeof p.then === 'function') {
+                                p.then(() => {
+                                    if (screen.orientation && typeof screen.orientation.lock === 'function') {
+                                        screen.orientation.lock('landscape').catch(() => {});
+                                    }
+                                }).catch(() => {});
+                            }
+                        } catch (err) {}
+                    }
+                }
+            };
+
+            // Dispara FS apenas el usuario toca la pantalla inicial en horizontal (ej. ENGLISH / ESPAÑOL)
+            const gameUiEl = document.getElementById('game-ui');
+            if (gameUiEl) {
+                gameUiEl.addEventListener('click', tryMobileFullscreen, { capture: true });
+            }
+            ['btn-setup-start', 'btn-hub-qualy', 'btn-hub-race'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.addEventListener('click', tryMobileFullscreen);
+            });
+        }
     })();
 </script>
 </body>

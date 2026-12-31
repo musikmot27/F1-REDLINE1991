@@ -116,7 +116,7 @@ function arrancarEnGrilla(isQualy = true) {
     speed = 0;
     
     let totalCars = typeof drivers1991 !== 'undefined' ? drivers1991.length : 26;
-    let posSalida = 6 ;    
+    let posSalida = isQualy ? 1 : (typeof window.playerQualyPos !== 'undefined' ? window.playerQualyPos : totalCars);     
     trackPos = (totalCars - posSalida) * 9; 
     playerX = (posSalida % 2 === 0) ? -110 : 110;
     
@@ -180,8 +180,6 @@ window.addEventListener('DOMContentLoaded', () => {
                     controlsContainer.style.pointerEvents = 'auto';
                 }
                 
-                let pnlLive = document.getElementById('live-tuning-panel');
-                if(pnlLive) pnlLive.style.display = 'flex';
 
                 document.querySelectorAll('audio').forEach(audio => { 
                     audio.pause(); 
@@ -419,8 +417,8 @@ const drivers1991 = [
     { id: 28, name: "J. ALESI", team: "Ferrari", skill: 88, rngVar: 1.2 },
     { id: 19, name: "M. SCHUMACHER", team: "Benetton", skill: 92, rngVar: 0.7 },
     { id: 20, name: "N. PIQUET", team: "Benetton", skill: 87, rngVar: 1.0 },
-    { id: 32, name: "A. DE CESARIS", team: "Jordan", skill: 82, rngVar: 1.5 },
-    { id: 33, name: "B. GACHOT", team: "Jordan", skill: 78, rngVar: 1.8 },
+    { id: 32, name: "B. GACHOT", team: "Jordan", skill: 78, rngVar: 1.8 },
+    { id: 33, name: "A. DE CESARIS", team: "Jordan", skill: 82, rngVar: 1.5 },
     { id: 4, name: "S. MODENA", team: "Tyrrell", skill: 80, rngVar: 1.4 },
     { id: 3, name: "S. NAKAJIMA", team: "Tyrrell", skill: 75, rngVar: 2.0 },
     { id: 23, name: "P. MARTINI", team: "Minardi", skill: 79, rngVar: 1.4 },
@@ -708,8 +706,6 @@ window.addEventListener('DOMContentLoaded', () => {
                     controlsContainer.style.pointerEvents = 'auto';
                 }
                 
-                let pnlLive = document.getElementById('live-tuning-panel');
-                if(pnlLive) pnlLive.style.display = 'flex';
 
                 document.querySelectorAll('audio').forEach(audio => { 
                     audio.pause(); 
@@ -763,117 +759,6 @@ window.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // 2. Botón Volver / Cerrar de la Inducción (About) y reseteo de idiomas
-    let btnAboutClose = document.getElementById('btn-about-close');
-    if (btnAboutClose) {
-        btnAboutClose.addEventListener('click', () => {
-            let aboutScr = document.getElementById('about-screen');
-            let splashScr = document.getElementById('splash-screen');
-            if (aboutScr) aboutScr.style.display = 'none';
-            if (splashScr) {
-                splashScr.style.display = ''; 
-                splashScr.classList.add('active'); 
-            }
-            if (typeof currentState !== 'undefined') {
-                currentState = 'language';
-            }
-            // Asegurar que los botones de idioma sigan respondiendo
-            document.querySelectorAll('.lang-option').forEach(item => {
-                let newItem = item.cloneNode(true);
-                item.parentNode.replaceChild(newItem, item);
-                newItem.addEventListener('click', () => {
-                    let lang = newItem.getAttribute('data-lang');
-                    if (typeof irAlMenu === 'function') irAlMenu(lang);
-                });
-            });
-        });
-    }
-
-    // 3. Botón Back in-game (Control de Abandono en Qualy o Carrera)
-    let btnIngameBack = document.getElementById('btn-ingame-back');
-    let confirmModal = document.getElementById('quit-confirm-screen');
-    let quitTitle = document.getElementById('quit-title');
-    let btnYes = document.getElementById('btn-quit-yes');
-    let btnNo = document.getElementById('btn-quit-no');
-
-    if (btnIngameBack && confirmModal) {
-        btnIngameBack.addEventListener('click', (e) => {
-            e.preventDefault();
-            
-            if (window.isFreePractice) {
-                salirDeCarreraBase();
-                let setupScreen = document.getElementById('setup-screen');
-                if (setupScreen) setupScreen.classList.add('active');
-                if (typeof currentState !== 'undefined') currentState = 'setup';
-                let audio = document.getElementById('menu-bgm');
-                if (audio) { audio.src = 'music/musica_secundaria.mp3'; audio.currentTime = 0; audio.play().catch(e => console.log(e)); }
-                return;
-            }
-
-            const isEsQ = (typeof userLang !== 'undefined' && userLang === 'es');
-            if (quitTitle) {
-                quitTitle.innerText = isQualifyingMode
-                    ? (isEsQ ? "¿ABANDONAR CLASIFICACIÓN?" : "RETIRE FROM QUALIFYING?")
-                    : (isEsQ ? "¿ABANDONAR CARRERA?" : "RETIRE FROM RACE?");
-            }
-
-            if (!isPaused) {
-                isPaused = true;
-                let btnPause = document.getElementById('btn-pause');
-                if(btnPause) { btnPause.innerText = isEsQ ? "RESUMIR" : "RESUME"; btnPause.classList.add('active'); }
-                if (typeof audioCtx !== 'undefined' && audioCtx && audioCtx.state === 'running') audioCtx.suspend();
-            }
-            
-            confirmModal.style.display = 'flex';
-            let controlsContainer = document.querySelector('.controls-container');
-            if(controlsContainer) controlsContainer.style.zIndex = '0';
-        });
-    }
-
-    if (btnNo && confirmModal) {
-        btnNo.addEventListener('click', () => {
-            confirmModal.style.display = 'none';
-            let controlsContainer = document.querySelector('.controls-container');
-            if(controlsContainer) controlsContainer.style.zIndex = '9999';
-            
-            isPaused = false;
-            let btnPause = document.getElementById('btn-pause');
-            if(btnPause) { btnPause.innerText = (typeof userLang !== 'undefined' && userLang === 'es') ? "❚❚ PAUSA" : "❚❚ PAUSE"; btnPause.classList.remove('active'); }
-            if (typeof audioCtx !== 'undefined' && audioCtx && audioCtx.state === 'suspended' && isEngineOn) audioCtx.resume();
-        });
-    }
-
-    if (btnYes && confirmModal) {
-        btnYes.addEventListener('click', () => {
-            confirmModal.style.display = 'none';
-            salirDeCarreraBase();
-
-            if (isQualifyingMode) {
-                // Si estás en Qualy y aceptas abandonar, vuelve al Race Hub
-                let gpHub = document.getElementById('gp-hub-screen');
-                if (gpHub) gpHub.classList.add('active');
-                if (typeof currentState !== 'undefined') currentState = 'hub';
-                let btnQualyHub = document.getElementById('btn-hub-qualy');
-                if (btnQualyHub) btnQualyHub.classList.add('disabled');
-                let audio = document.getElementById('menu-bgm');
-                if (audio) { audio.src = 'music/musica_secundaria.mp3'; audio.currentTime = 0; audio.play().catch(e => console.log(e)); }
-            } else {
-                // Si estabas en Carrera (Grand Prix) vuelve al menú principal limpio
-                let audio = document.getElementById('menu-bgm');
-                if (audio) { 
-                    audio.src = 'music/menumusic.mp3'; 
-                    audio.currentTime = 0; 
-                    audio.play().catch(e=>console.log(e)); 
-                }
-                let mainMenu = document.getElementById('main-menu');
-                if (mainMenu) {
-                    mainMenu.classList.add('active');
-                    mainMenu.style.display = '';
-                }
-                if (typeof currentState !== 'undefined') currentState = 'menu';
-            }
-        });
-    }
 });
 
 // Función de salida segura base
@@ -885,8 +770,6 @@ function salirDeCarreraBase() {
     let cvs = document.getElementById('canvas');
     if (cvs) cvs.style.display = 'none';
     
-    let pnlLive = document.getElementById('live-tuning-panel');
-    if(pnlLive) pnlLive.style.display = 'none';
     
     if (typeof isRun !== 'undefined') isRun = false;
     isPaused = true;
@@ -955,8 +838,9 @@ function showQualifyingResultsTable() {
     }
     isEngineOn = false;
 
-    let qualyBgm = document.getElementById('menu-bgm');
+        let qualyBgm = document.getElementById('menu-bgm');
     if (qualyBgm) {
+        if (typeof window.setMenuMusicVolume === 'function') window.setMenuMusicVolume(qualyBgm);
         qualyBgm.src = 'music/musica_secundaria.mp3';
         qualyBgm.currentTime = 0;
         qualyBgm.play().catch(err => console.log(err));
@@ -1052,7 +936,8 @@ function showQualifyingResultsTable() {
             let btnQualyHub = document.getElementById('btn-hub-qualy');
             if (btnQualyHub) btnQualyHub.classList.add('disabled');
 
-            let audio = document.getElementById('menu-bgm');
+                        let audio = document.getElementById('menu-bgm');
+            if (audio && typeof window.setMenuMusicVolume === 'function') window.setMenuMusicVolume(audio);
             if (audio && (!audio.src.includes('musica_secundaria.mp3') || audio.paused)) {
                 if (!audio.src.includes('musica_secundaria.mp3')) {
                     audio.src = 'music/musica_secundaria.mp3';
@@ -1113,13 +998,7 @@ window.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    let btnTrackSelect = document.getElementById('btn-track-select');
-    if (btnTrackSelect) {
-        btnTrackSelect.addEventListener('click', () => {
-            let btnQualy = document.getElementById('btn-hub-qualy');
-            if (btnQualy) btnQualy.classList.remove('disabled');
-        });
-    }
+
 
     
 
@@ -1151,8 +1030,6 @@ window.addEventListener('DOMContentLoaded', () => {
                     controlsContainer.style.pointerEvents = 'auto';
                 }
                 
-                let pnlLive = document.getElementById('live-tuning-panel');
-                if(pnlLive) pnlLive.style.display = 'flex';
 
                 document.querySelectorAll('audio').forEach(audio => { 
                     audio.pause(); 
@@ -1212,31 +1089,6 @@ window.addEventListener('DOMContentLoaded', () => {
 // MÓDULO AUXILIAR: BOTÓN BACK, ABANDONO Y ABOUT
 // ==========================================
 window.addEventListener('DOMContentLoaded', () => {
-    // 1. Botón de cierre del About y restauración de idiomas
-    let btnAboutClose = document.getElementById('btn-about-close');
-    if (btnAboutClose) {
-        btnAboutClose.addEventListener('click', () => {
-            let aboutScr = document.getElementById('about-screen');
-            let splashScr = document.getElementById('splash-screen');
-            if (aboutScr) aboutScr.style.display = 'none';
-            if (splashScr) {
-                splashScr.style.display = ''; 
-                splashScr.classList.add('active'); 
-            }
-            if (typeof currentState !== 'undefined') {
-                currentState = 'language';
-            }
-            document.querySelectorAll('.lang-option').forEach(item => {
-                let newItem = item.cloneNode(true);
-                item.parentNode.replaceChild(newItem, item);
-                newItem.addEventListener('click', () => {
-                    let lang = newItem.getAttribute('data-lang');
-                    if (typeof irAlMenu === 'function') irAlMenu(lang);
-                });
-            });
-        });
-    }
-
     // 2. Control del botón Back in-game (Qualy o Carrera)
     let btnIngameBack = document.getElementById('btn-ingame-back');
     let confirmModal = document.getElementById('quit-confirm-screen');
@@ -1254,8 +1106,8 @@ window.addEventListener('DOMContentLoaded', () => {
                 let setupScreen = document.getElementById('setup-screen');
                 if (setupScreen) setupScreen.classList.add('active');
                 if (typeof currentState !== 'undefined') currentState = 'setup';
-                let audio = document.getElementById('menu-bgm');
-                if (audio) { audio.src = 'music/musica_secundaria.mp3'; audio.currentTime = 0; audio.play().catch(e => console.log(e)); }
+                                let audio = document.getElementById('menu-bgm');
+                if (audio) { if (typeof window.setMenuMusicVolume === 'function') window.setMenuMusicVolume(audio); audio.src = 'music/musica_secundaria.mp3'; audio.currentTime = 0; audio.play().catch(e => console.log(e)); }
                 return;
             }
 
@@ -1293,11 +1145,6 @@ window.addEventListener('DOMContentLoaded', () => {
     }
 
     if (btnYes && confirmModal) {
-        // Truco para eliminar eventos duplicados arrastrados previamente en el archivo
-        let newBtnYes = btnYes.cloneNode(true);
-        btnYes.parentNode.replaceChild(newBtnYes, btnYes);
-        btnYes = newBtnYes;
-
         btnYes.addEventListener('click', () => {
             confirmModal.style.display = 'none';
             salirDeCarreraBase();
@@ -1310,8 +1157,8 @@ window.addEventListener('DOMContentLoaded', () => {
                 if (typeof currentState !== 'undefined') currentState = 'hub';
                 let btnQualyHub = document.getElementById('btn-hub-qualy');
                 if (btnQualyHub) btnQualyHub.classList.add('disabled');
-                let audio = document.getElementById('menu-bgm');
-                if (audio) { audio.src = 'music/musica_secundaria.mp3'; audio.currentTime = 0; let p = audio.play(); if (p !== undefined) p.catch(e => console.log(e)); }
+                                let audio = document.getElementById('menu-bgm');
+                if (audio) { if (typeof window.setMenuMusicVolume === 'function') window.setMenuMusicVolume(audio); audio.src = 'music/musica_secundaria.mp3'; audio.currentTime = 0; let p = audio.play(); if (p !== undefined) p.catch(e => console.log(e)); }
             } else {
                 if (currentMode === 'championship') {
                     // ABANDONO EN CARRERA DE CAMPEONATO: SIMULAR RESULTADOS REALISTAS SIN DNF
@@ -1320,8 +1167,9 @@ window.addEventListener('DOMContentLoaded', () => {
                         window.raceTime = window.finalRaceStandings[0].timeSecs;
                     }
                     
-                    let audio = document.getElementById('menu-bgm');
+                                       let audio = document.getElementById('menu-bgm');
                     if (audio) { 
+                        if (typeof window.setMenuMusicVolume === 'function') window.setMenuMusicVolume(audio);
                         audio.src = 'music/musica_secundaria.mp3'; 
                         audio.currentTime = 0; 
                         let p = audio.play();
@@ -1333,9 +1181,11 @@ window.addEventListener('DOMContentLoaded', () => {
 
                 } else {
                     // Abandono en modo GP (Carrera simple)
-                    let audio = document.getElementById('menu-bgm');
+                                        let audio = document.getElementById('menu-bgm');
                     if (audio) { 
+                        if (typeof window.setMenuMusicVolume === 'function') window.setMenuMusicVolume(audio);
                         audio.src = 'music/menumusic.mp3'; 
+
                         audio.currentTime = 0; 
                         let p = audio.play();
                         if (p !== undefined) p.catch(e=>console.log(e)); 
@@ -1372,46 +1222,14 @@ window.addEventListener('DOMContentLoaded', () => {
             let btnQualyHub = document.getElementById('btn-hub-qualy');
             if (btnQualyHub) btnQualyHub.classList.add('disabled');
             
-            let audio = document.getElementById('menu-bgm');
+                        let audio = document.getElementById('menu-bgm');
             if (audio) { 
+                if (typeof window.setMenuMusicVolume === 'function') window.setMenuMusicVolume(audio);
                 audio.src = 'music/musica_secundaria.mp3'; 
                 audio.currentTime = 0; 
                 audio.play().catch(e=>console.log(e)); 
             }
         });
-    }
-});
-
-// --- MÓDULO LIVE TUNING DEFINITIVO ---
-window.addEventListener('DOMContentLoaded', () => {
-    let slGrip = document.getElementById('lt-grip');
-    let vGrip = document.getElementById('lt-grip-val');
-    if (slGrip && vGrip) {
-        slGrip.addEventListener('input', e => { 
-            window.liveAiGripCap = parseFloat(e.target.value); 
-            vGrip.innerText = Math.round(window.liveAiGripCap * 100) + '%'; 
-        });
-    }
-    
-    let slBrk = document.getElementById('lt-brake');
-    let vBrk = document.getElementById('lt-brake-val');
-    if (slBrk && vBrk) {
-        slBrk.addEventListener('input', e => { 
-            window.liveAiBrakeForce = parseFloat(e.target.value); 
-            vBrk.innerText = window.liveAiBrakeForce; 
-        });
-    }
-    
-    // Verificación automática de visibilidad del panel flotante (solo muta si cambia)
-    const _ltPnl = document.getElementById('live-tuning-panel');
-    const _ltCvs = document.getElementById('canvas');
-    if (_ltPnl && _ltCvs) {
-        setInterval(() => {
-            const targetDisplay = (_ltCvs.style.display === 'block') ? 'flex' : 'none';
-            if (_ltPnl.style.display !== targetDisplay) {
-                _ltPnl.style.display = targetDisplay;
-            }
-        }, 300);
     }
 });
 
@@ -1558,8 +1376,9 @@ window.showRaceResultsTable = function() {
         try { if (typeof salirDeCarreraBase === 'function') salirDeCarreraBase(); } catch (err) {}
         
         if (!isChamp) {
-            let audio = document.getElementById('menu-bgm');
+                        let audio = document.getElementById('menu-bgm');
             if (audio) { 
+                if (typeof window.setMenuMusicVolume === 'function') window.setMenuMusicVolume(audio);
                 audio.src = 'music/menumusic.mp3'; 
                 audio.currentTime = 0; 
                 let p = audio.play();
@@ -1608,8 +1427,9 @@ window.triggerRaceEndFlow = function() {
     }
 
     // Reproducir música de ganador (continúa en tabla y standings hasta menú principal o siguiente fecha) o secundaria
-    let audio = document.getElementById('menu-bgm');
+        let audio = document.getElementById('menu-bgm');
     if (audio) {
+        if (typeof window.setMenuMusicVolume === 'function') window.setMenuMusicVolume(audio);
         audio.src = isWinner ? 'music/winner.mp3' : 'music/musica_secundaria.mp3';
         audio.currentTime = 0;
         let p = audio.play();
@@ -1777,8 +1597,9 @@ window.showChampionshipStandings = function() {
             if (trackScreen) trackScreen.classList.add('active');
             if (typeof currentState !== 'undefined') currentState = 'tracks';
             
-            let audio = document.getElementById('menu-bgm');
+                        let audio = document.getElementById('menu-bgm');
             if (audio) { 
+                if (typeof window.setMenuMusicVolume === 'function') window.setMenuMusicVolume(audio);
                 audio.src = 'music/musica_secundaria.mp3'; 
                 audio.currentTime = 0; 
                 let p = audio.play();
@@ -1816,8 +1637,9 @@ window.showChampionshipStandings = function() {
                 champCoronation.style.display = 'flex';
                 champCoronation.classList.add('active');
                 
-                let audio = document.getElementById('menu-bgm');
+                                let audio = document.getElementById('menu-bgm');
                 if (audio) { 
+                    if (typeof window.setMenuMusicVolume === 'function') window.setMenuMusicVolume(audio);
                     audio.src = 'music/champion.mp3'; 
                     audio.currentTime = 0; 
                     let p = audio.play();
@@ -1838,7 +1660,8 @@ window.showChampionshipStandings = function() {
                     window.championshipPoints = {}; 
                     
                     // Restaurar música del menú principal
-                    if (audio) { 
+                                        if (audio) { 
+                        if (typeof window.setMenuMusicVolume === 'function') window.setMenuMusicVolume(audio);
                         audio.src = 'music/menumusic.mp3'; 
                         audio.currentTime = 0; 
                         let p = audio.play();
@@ -1856,8 +1679,9 @@ window.showChampionshipStandings = function() {
                 window.currentGameMode = '';
                 window.championshipPoints = {}; 
                 
-                let audio = document.getElementById('menu-bgm');
+                                let audio = document.getElementById('menu-bgm');
                 if (audio) { 
+                    if (typeof window.setMenuMusicVolume === 'function') window.setMenuMusicVolume(audio);
                     audio.src = 'music/menumusic.mp3'; 
                     audio.currentTime = 0; 
                     let p = audio.play();

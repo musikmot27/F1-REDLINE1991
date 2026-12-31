@@ -272,3 +272,134 @@ body, html {
 }
 
 #qualy-results-screen.active { display: flex !important; }
+
+
+/* =======================================================
+   ADAPTACIÓN MÓVIL HORIZONTAL UI (MENÚS, CARRUSEL, TABLAS)
+   ======================================================= */
+@media (hover: none) or (pointer: coarse) {
+    /* Splash screen en horizontal móvil */
+    #lang-list {
+        bottom: 9% !important;
+        gap: 8px !important;
+        flex-wrap: nowrap !important;
+    }
+    #lang-list li, #btn-about {
+        font-size: 18px !important;
+        padding: 5px 14px !important;
+    }
+    .splash-credits {
+        right: 10px !important;
+        bottom: 4px !important;
+        font-size: 10px !important;
+        line-height: 1.2 !important;
+    }
+
+    /* Menú principal: todos los botones visibles sin recorte arriba/abajo */
+    #menu-list {
+        gap: 5px !important;
+    }
+    #menu-list li {
+        font-size: 20px !important;
+        padding: 4px 24px !important;
+    }
+    #menu-back {
+        margin-top: 6px !important;
+        font-size: 16px !important;
+    }
+
+        /* Carrusel de autos en horizontal móvil */
+    #carousel-screen {
+        padding: 4px !important;
+        overflow-y: auto !important;
+        justify-content: center !important;
+    }
+    #carousel-screen .carousel-container {
+        padding: 8px 12px 12px 12px !important;
+        gap: 6px !important;
+        max-height: calc(100dvh - 8px) !important;
+        overflow-y: auto !important;
+        border-width: 2px !important;
+    }
+    #carousel-screen .carousel-header {
+        padding-bottom: 5px !important;
+        border-bottom-width: 2px !important;
+    }
+    #carousel-screen .carousel-header h3 { font-size: 21px !important; line-height: 1 !important; }
+    #carousel-screen .nav-arrow {
+        min-width: 54px !important;
+        height: 34px !important;
+        padding: 0 14px !important;
+        font-size: 18px !important;
+        border-width: 2px !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+    }
+    #carousel-screen .carousel-canvas-container { padding: 3px 0 !important; }
+    #carousel-screen #carousel-canvas {
+        width: auto !important;
+        height: clamp(92px, 28dvh, 128px) !important;
+        max-height: 30dvh !important;
+    }
+    #carousel-screen .carousel-specs-grid {
+        grid-template-columns: repeat(4, 1fr) !important;
+        gap: 3px 5px !important;
+        padding: 5px 6px !important;
+    }
+    #carousel-screen .spec-item {
+        padding: 2px 5px !important;
+        flex-direction: column !important;
+        align-items: flex-start !important;
+    }
+    #carousel-screen .spec-lbl { font-size: 7px !important; }
+    #carousel-screen .spec-val { font-size: 9.5px !important; }
+    #carousel-screen .carousel-drivers {
+        gap: 12px !important;
+        max-width: 460px !important;
+    }
+    #carousel-screen .driver-btn {
+        padding: 4px 10px !important;
+        font-size: 17px !important;
+        line-height: 1.1 !important;
+        border-width: 2px !important;
+    }
+    #carousel-screen .carousel-back-btn {
+        margin-top: 4px !important;
+        font-size: 16px !important;
+        line-height: 1.1 !important;
+        padding: 4px 26px !important;
+    }
+
+
+    /* Tabla de resultados de Qualy / Carrera / Campeonato en horizontal móvil */
+    .results-container {
+        width: 94% !important;
+        padding: 10px 12px !important;
+        max-height: calc(100dvh - 12px) !important;
+    }
+    .results-header h3 {
+        font-size: 22px !important;
+        margin-bottom: 6px !important;
+    }
+    .results-table-wrapper {
+        max-height: 58dvh !important;
+        overflow-x: auto !important;
+    }
+    #qualy-table, #qualy-table th, #qualy-table td {
+        font-size: 10px !important;
+        padding: 6px 6px !important;
+    }
+
+    /* Manual del usuario compacto en horizontal móvil */
+    #about-screen { padding: 6px !important; }
+    .manual-shell { height: calc(100dvh - 12px) !important; }
+    .manual-header { padding: 6px 12px !important; }
+    .manual-brand { font-size: 22px !important; }
+    .manual-lang-btn { font-size: 15px !important; padding: 2px 10px !important; }
+    .manual-tabs { padding: 5px 10px !important; gap: 4px !important; }
+    .manual-tab-btn { font-size: 14px !important; padding: 2px 8px !important; }
+    .manual-body { padding: 10px 14px !important; font-size: 12.5px !important; }
+    .manual-footer { padding: 6px 12px !important; }
+    #btn-about-close { font-size: 18px !important; padding: 3px 20px !important; }
+}

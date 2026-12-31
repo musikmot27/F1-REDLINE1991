@@ -267,3 +267,175 @@ button, .track-btn, .hub-menu-btn, .driver-btn,
     cursor: not-allowed;
     box-shadow: none;
 }
+
+
+/* =======================================================
+   ADAPTACIÓN MÓVIL HORIZONTAL (MENÚS COMPLETOS EN 100dvh)
+   No afecta pantallas de escritorio PC (>= 1000px con mouse)
+   ======================================================= */
+@media (hover: none) or (pointer: coarse) {
+    #setup-screen, #options-screen, #gp-hub-screen, #champ-mode-screen, #controls-screen, #track-screen {
+        min-height: 100dvh !important;
+        height: 100dvh !important;
+        padding: 4px !important;
+        overflow: hidden !important;
+    }
+
+    .setup-wrapper {
+        aspect-ratio: auto !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        height: calc(100dvh - 8px) !important;
+        min-height: 0 !important;
+        max-height: calc(100dvh - 8px) !important;
+        overflow-y: auto !important;
+        overflow-x: hidden !important;
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: center !important;
+        justify-content: space-between !important;
+        padding-bottom: 8px !important;
+        border-width: 2px !important;
+    }
+
+    .setup-top-bar {
+        position: static !important;
+        width: 100% !important;
+        padding: 4px 14px !important;
+        border-bottom-width: 3px !important;
+        flex-shrink: 0 !important;
+    }
+
+    .setup-logo, .setup-title-box, #hub-track-name {
+        font-size: 21px !important;
+        margin: 0 !important;
+    }
+
+    .setup-panels-container {
+        width: 100% !important;
+        margin-top: 4px !important;
+        padding: 4px 10px !important;
+        gap: 8px !important;
+        flex-wrap: nowrap !important;
+        justify-content: center !important;
+        align-items: stretch !important;
+        flex: 0 1 auto !important;
+    }
+
+    .setup-panel {
+        flex: 1 1 0 !important;
+        width: auto !important;
+        max-width: 240px !important;
+        min-width: 0 !important;
+    }
+
+    .panel-header {
+        font-size: 16px !important;
+        padding: 4px 8px !important;
+    }
+
+    .panel-body {
+        padding: 4px 6px !important;
+    }
+
+    .panel-subheader {
+        font-size: 9.5px !important;
+        margin: 5px 0 3px 4px !important;
+    }
+
+    .setup-list li {
+        padding: 4px 8px 4px 20px !important;
+        font-size: 11px !important;
+    }
+
+    .setup-list li::before { left: 6px !important; top: 5px !important; font-size: 8px !important; }
+    .setup-list li::after { right: 6px !important; top: 5px !important; font-size: 8px !important; }
+
+        /* Mostrar auto centrado en el piso del garage sin tapar los botones */
+    #setup-car-img {
+        display: block !important;
+        position: static !important;
+        left: auto !important;
+        bottom: auto !important;
+        transform: none !important;
+        width: auto !important;
+        max-width: 75% !important;
+        max-height: 25dvh !important;
+        min-height: 0 !important;
+        object-fit: contain !important;
+        margin: 0 auto !important;
+        pointer-events: none !important;
+        flex: 0 1 auto !important;
+    }
+
+
+    .setup-actions {
+        position: static !important;
+        left: auto !important;
+        bottom: auto !important;
+        transform: none !important;
+        width: 100% !important;
+        max-width: 380px !important;
+        padding: 0 10px !important;
+        margin: 4px auto 2px auto !important;
+        flex-shrink: 0 !important;
+    }
+
+    .track-btn, .hub-menu-btn {
+        font-size: 18px !important;
+        padding: 5px 10px !important;
+    }
+
+    /* Opciones: fila de botones compacta y visible */
+    #options-screen .setup-wrapper > div:last-child {
+        margin-top: 6px !important;
+        gap: 10px !important;
+    }
+    #options-screen .track-btn {
+        width: 185px !important;
+        padding: 6px 10px !important;
+    }
+
+    /* Race Hub y Submenú de Campeonato: tarjeta compacta */
+    #gp-hub-screen .setup-wrapper > div:nth-child(2),
+    #champ-mode-screen .setup-wrapper > div:nth-child(2) {
+        padding: 12px 22px !important;
+        margin-top: auto !important;
+        margin-bottom: auto !important;
+    }
+    #gp-hub-screen #hub-track-name {
+        margin-bottom: 10px !important;
+        font-size: 20px !important;
+    }
+    #gp-hub-screen .hub-menu-btn,
+    #champ-mode-screen .hub-menu-btn {
+        margin-bottom: 6px !important;
+        padding: 5px 10px !important;
+        font-size: 18px !important;
+    }
+    #btn-hub-back, #btn-champ-mode-back {
+        margin-top: 6px !important;
+    }
+
+    /* Selección de pistas en horizontal móvil: encaje 100% sin recortes */
+    .track-carousel-container {
+        height: 100% !important;
+    }
+    .track-display {
+        height: calc(100dvh - 10px) !important;
+        border-width: 2px !important;
+    }
+    .track-side-panel {
+        width: 250px !important;
+        padding: 10px !important;
+        border-right-width: 2px !important;
+    }
+    .hud-header { padding-bottom: 4px !important; margin-bottom: 6px !important; }
+    .hud-title h2 { font-size: 20px !important; line-height: 1 !important; }
+    .hud-title h3 { font-size: 15px !important; margin-top: 2px !important; }
+    .hud-details p { font-size: 11px !important; margin: 2px 0 !important; }
+    .hud-details br { display: none !important; }
+    .track-arrow-btn { width: 42px !important; height: 42px !important; font-size: 18px !important; }
+    .track-action-buttons { margin-top: 6px !important; }
+    .track-image { max-height: calc(100dvh - 28px) !important; }
+}

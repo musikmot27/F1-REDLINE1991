@@ -29,7 +29,11 @@ function updateSafeZones() {
 
     const auxRowEl = document.querySelector('.aux-row');
     const pcActionsSlot = document.getElementById('pc-actions-slot');
-    const touchLeftCol = document.querySelector('.controls-container .left-col');
+    const touchLeftCol = document.querySelector('.left-col');
+    const touchRightCol = document.querySelector('.right-col');
+    const controlsWrap = document.querySelector('.controls-container');
+    const minimapSec = document.querySelector('.minimap-section');
+
     if (auxRowEl && pcActionsSlot && touchLeftCol) {
         if (isDesktopHud) {
             if (auxRowEl.parentElement !== pcActionsSlot) pcActionsSlot.appendChild(auxRowEl);
@@ -37,6 +41,41 @@ function updateSafeZones() {
             if (auxRowEl.parentElement !== touchLeftCol) touchLeftCol.insertBefore(auxRowEl, touchLeftCol.firstChild);
         }
     }
+
+       const lbEl = document.getElementById('p-leaderboard');
+
+    // Reubicación de módulos para los 2 bastidores laterales en móvil horizontal (sin tocar PC)
+    if (isMobile && !isDesktopHud) {
+        if (minimapSec && cR && lcdEl) {
+            if (minimapSec.parentElement !== cR) {
+                if (lcdEl.nextSibling) cR.insertBefore(minimapSec, lcdEl.nextSibling);
+                else cR.appendChild(minimapSec);
+            }
+        }
+        if (touchLeftCol && cL && touchLeftCol.parentElement !== cL) {
+            cL.appendChild(touchLeftCol);
+        }
+        if (lbEl && cL && touchLeftCol) {
+            if (lbEl.parentElement !== cL || lbEl.nextSibling !== touchLeftCol) {
+                cL.insertBefore(lbEl, touchLeftCol);
+            }
+        }
+        if (touchRightCol && cR && touchRightCol.parentElement !== cR) {
+            cR.appendChild(touchRightCol);
+        }
+    } else {
+        if (minimapSec && cL && minimapSec.parentElement !== cL) {
+            cL.appendChild(minimapSec);
+        }
+        if (lbEl && cR && lbEl.parentElement !== cR) {
+            cR.appendChild(lbEl);
+        }
+        if (controlsWrap) {
+            if (touchLeftCol && touchLeftCol.parentElement !== controlsWrap) controlsWrap.appendChild(touchLeftCol);
+            if (touchRightCol && touchRightCol.parentElement !== controlsWrap) controlsWrap.appendChild(touchRightCol);
+        }
+    }
+
 
     // Bloqueo estricto: Si el juego no está activo, apagar paneles y abortar cálculo
     const canvasEl = document.getElementById('canvas');
@@ -48,29 +87,14 @@ function updateSafeZones() {
         return;
     }
     if (hudChassis) hudChassis.classList.add('hud-active');
+    if (zL) zL.style.removeProperty('display');
+    if (zR) zR.style.removeProperty('display');
+
+    // En escritorio y en los bastidores móviles horizontales, CSS Flexbox gobierna el layout sin transformaciones invasivas
+    zL.style = ''; zR.style = '';
+    cL.style.transform = 'none'; cR.style.transform = 'none';
 
     if (typeof resizeHD === 'function') resizeHD();
-
-    if (!isMobile) { zL.style = ''; zR.style = ''; cL.style.transform = 'none'; cR.style.transform = 'none'; return; }
-
-    const cvs = document.querySelector('.canvas-container').getBoundingClientRect();
-    const ctrl = document.querySelector('.controls-container').getBoundingClientRect();
-    const isLandscape = window.innerWidth > window.innerHeight;
-
-    if (isLandscape) {
-        zL.style.position = 'absolute'; zL.style.top = '10px'; zL.style.left = '10px';
-        zL.style.width = Math.max(0, cvs.left - 20) + 'px'; zL.style.height = Math.max(0, ctrl.top - 20) + 'px';
-        zR.style.position = 'absolute'; zR.style.top = '10px'; zR.style.left = (cvs.right + 10) + 'px';
-        zR.style.width = Math.max(0, window.innerWidth - cvs.right - 20) + 'px'; zR.style.height = Math.max(0, ctrl.top - 20) + 'px';
-    } else {
-        let midTop = cvs.bottom + 5; let midHeight = Math.max(0, ctrl.top - cvs.bottom - 10);
-        zR.style.position = 'absolute'; zR.style.top = midTop + 'px'; zR.style.left = '5vw';
-        zR.style.width = '90vw'; zR.style.height = midHeight + 'px';
-        
-        zL.style.position = 'absolute'; zL.style.top = '5px'; zL.style.left = '5vw';
-        zL.style.width = '90vw'; zL.style.height = Math.max(0, cvs.top - 10) + 'px';
-    }
-    applySafeScale('zone-left', 'content-left'); applySafeScale('zone-right', 'content-right');
 }
 
 function triggerSafeZonesUpdate() { updateSafeZones(); setTimeout(updateSafeZones, 100); setTimeout(updateSafeZones, 500); }
@@ -164,7 +188,7 @@ function triggerImpactSound(intensity = 0.8) {
     nFilter.frequency.setValueAtTime(650 + lvl * 200, now);
     nFilter.Q.value = 1.0;
     let nGain = audioCtx.createGain();
-    nGain.gain.setValueAtTime(1.	 * lvl, now);
+    nGain.gain.setValueAtTime(1.0 * lvl, now);
     nGain.gain.exponentialRampToValueAtTime(0.01, now + 0.14);
     nSrc.connect(nFilter); nFilter.connect(nGain); nGain.connect(audioCtx.destination);
     nSrc.start(now); nSrc.stop(now + 0.15);
@@ -206,6 +230,9 @@ let _audioWasIdling = false;
 let _audioPrevThr = 0;
 let _audioLastDownshiftTime = -10;
 let _audioLiftPopCooldownUntil = 0;
+let _audioNextMobileCutPop = 0;
+const _isTouchMobileAudio = window.matchMedia && window.matchMedia("(hover: none) or (pointer: coarse)").matches;
+
 
 function updateAudio(thr, hld, k, off, sld, spd, cg) {
     if (!audioInitialized || !audioCtx) return;
@@ -366,18 +393,28 @@ function updateAudio(thr, hld, k, off, sld, spd, cg) {
             triggerPop(0.08, 3.0, 600);
             let pC = 2 + Math.floor(Math.random() * 2);
             for (let i = 0; i < pC; i++) {
-                setTimeout(() => { triggerPop(0.03 + Math.random() * 0.03, 1.0 + Math.random() * 1.0, 900 + Math.random() * 200); }, (0.05 + Math.random() * 0.20) * 1000);
+                setTimeout(() => { if (!isEngineOn || isPaused || !audioCtx || audioCtx.state !== 'running') return; triggerPop(0.03 + Math.random() * 0.03, 1.0 + Math.random() * 1.0, 900 + Math.random() * 200); }, (0.05 + Math.random() * 0.20) * 1000);
             }
         }
         lastAudioGear = cg;
     }
 
-        // Detonaciones secas tipo cambio ascendente en los flancos OFF del corte en vacío
-    if (isEngineOn && !hld && typeof revCutActive !== 'undefined' && revCutActive && _audioPrevThr > 0 && thr === 0) {
-        if (Math.random() < 0.60) {
-            triggerPop(0.045 + Math.random() * 0.015, 2.2 + Math.random() * 0.7, 600 + Math.random() * 150);
+                // Detonaciones secas tipo cambio ascendente en el corte en vacío
+    if (isEngineOn && !hld && typeof revCutActive !== 'undefined' && revCutActive) {
+        if (_isTouchMobileAudio) {
+            if (thr > 0 && now >= _audioNextMobileCutPop) {
+                triggerPop(0.045 + Math.random() * 0.015, 2.2 + Math.random() * 0.7, 600 + Math.random() * 150);
+                _audioNextMobileCutPop = now + 0.075 + Math.random() * 0.040;
+            }
+        } else if (_audioPrevThr > 0 && thr === 0) {
+            if (Math.random() < 0.60) {
+                triggerPop(0.045 + Math.random() * 0.015, 2.2 + Math.random() * 0.7, 600 + Math.random() * 150);
+            }
         }
+    } else {
+        _audioNextMobileCutPop = 0;
     }
+
 
     // Detonación esporádica (sonido + fuego de escape) al soltar acelerador, activa en grilla y pista
     if (isEngineOn && !hld && _audioPrevThr > 0 && thr === 0 && rpm > 6500 && (now - _audioLastDownshiftTime) > 0.20 && now >= _audioLiftPopCooldownUntil) {
@@ -1635,12 +1672,12 @@ function resizeHD() {
     if (typeof window._isFirefox === 'undefined') {
         window._isFirefox = /firefox/i.test(navigator.userAgent);
     }
-    const dpr = 1;
+    const dpr = isMobile ? Math.min(window.devicePixelRatio || 2, 3) : 1;
     let tW = Math.round(rect.width * dpr);
     let tH = Math.round(rect.height * dpr);
 
-    const MAX_WIDTH = isMobile ? 1280 : 1500;
-    const MAX_HEIGHT = isMobile ? 720 : 875;
+    const MAX_WIDTH = 1500;
+    const MAX_HEIGHT = 875;
 
     if (tW > MAX_WIDTH || tH > MAX_HEIGHT) {
         let scale = Math.min(MAX_WIDTH / tW, MAX_HEIGHT / tH);
@@ -1659,7 +1696,27 @@ function resizeHD() {
     }
 }
 
-function togFS() { let e=document.documentElement; if(!document.fullscreenElement) { if(e.requestFullscreen) e.requestFullscreen(); } else { if(document.exitFullscreen) document.exitFullscreen(); } }
+function togFS() {
+    let e = document.documentElement;
+    if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+        const req = e.requestFullscreen || e.webkitRequestFullscreen;
+        if (req) {
+            try {
+                const p = req.call(e);
+                if (p && typeof p.then === 'function') {
+                    p.then(() => {
+                        if (screen.orientation && typeof screen.orientation.lock === 'function') {
+                            screen.orientation.lock('landscape').catch(() => {});
+                        }
+                    }).catch(() => {});
+                }
+            } catch (err) {}
+        }
+    } else {
+        const ex = document.exitFullscreen || document.webkitExitFullscreen;
+        if (ex) { try { ex.call(document); } catch (err) {} }
+    }
+}
 document.addEventListener('fullscreenchange', () => { const b=document.getElementById('btn-fs'); const isEsFS=(typeof userLang!=='undefined'&&userLang==='es'); if(!!document.fullscreenElement){document.body.classList.add('fs-mode');b.innerText=isEsFS?"SALIR FS":"EXIT FS";b.classList.add('active');}else{document.body.classList.remove('fs-mode');b.innerText="⛶ FS";b.classList.remove('active');} if(isPaused) wasPaused = false; setTimeout(resizeHD, 50); triggerSafeZonesUpdate(); });
 window.addEventListener('resize', resizeHD);
 document.addEventListener('visibilitychange', () => { if (!document.hidden && isPaused) wasPaused = false; });
@@ -1674,38 +1731,43 @@ function matchKbAction(e, action, defaultPrimary) {
 
 window.addEventListener('keydown', e => {
     if (window.isRemappingControl) return;
-    if (matchKbAction(e, 'U', 'ArrowUp', ['KeyW'])) { keys.U = true; e.preventDefault(); }
-    if (matchKbAction(e, 'D', 'ArrowDown', ['KeyS'])) { keys.D = true; e.preventDefault(); }
-    if (matchKbAction(e, 'L', 'ArrowLeft', ['KeyA'])) { keys.L = true; e.preventDefault(); }
-    if (matchKbAction(e, 'R', 'ArrowRight', ['KeyD'])) { keys.R = true; e.preventDefault(); }
-    if (matchKbAction(e, 'GearUp', 'Numpad0', ['KeyX'])) { keys.GearUp = true; e.preventDefault(); }
-    if (matchKbAction(e, 'GearDown', 'Numpad1', ['KeyZ'])) { keys.GearDown = true; e.preventDefault(); }
-    if (matchKbAction(e, 'Pause', 'KeyP', [])) {
+    if (matchKbAction(e, 'U', 'ArrowUp')) { keys.U = true; e.preventDefault(); }
+    if (matchKbAction(e, 'D', 'ArrowDown')) { keys.D = true; e.preventDefault(); }
+    if (matchKbAction(e, 'L', 'ArrowLeft')) { keys.L = true; e.preventDefault(); }
+    if (matchKbAction(e, 'R', 'ArrowRight')) { keys.R = true; e.preventDefault(); }
+    if (matchKbAction(e, 'GearUp', 'Numpad0')) { keys.GearUp = true; e.preventDefault(); }
+    if (matchKbAction(e, 'GearDown', 'Numpad1')) { keys.GearDown = true; e.preventDefault(); }
+    if (matchKbAction(e, 'Pause', 'KeyP')) {
         const cvs = document.getElementById('canvas');
         if (cvs && cvs.style.display === 'block') document.getElementById('btn-pause').click();
         e.preventDefault();
     }
-    if (matchKbAction(e, 'Fullscreen', 'KeyF', [])) { togFS(); e.preventDefault(); }
+    if (matchKbAction(e, 'Fullscreen', 'KeyF')) { togFS(); e.preventDefault(); }
 }, {passive: false});
 
 window.addEventListener('keyup', e => {
     if (window.isRemappingControl) return;
-    if (matchKbAction(e, 'U', 'ArrowUp', ['KeyW'])) keys.U = false;
-    if (matchKbAction(e, 'D', 'ArrowDown', ['KeyS'])) keys.D = false;
-    if (matchKbAction(e, 'L', 'ArrowLeft', ['KeyA'])) keys.L = false;
-    if (matchKbAction(e, 'R', 'ArrowRight', ['KeyD'])) keys.R = false;
-    if (matchKbAction(e, 'GearUp', 'Numpad0', ['KeyX'])) keys.GearUp = false;
-    if (matchKbAction(e, 'GearDown', 'Numpad1', ['KeyZ'])) keys.GearDown = false;
+    if (matchKbAction(e, 'U', 'ArrowUp')) keys.U = false;
+    if (matchKbAction(e, 'D', 'ArrowDown')) keys.D = false;
+    if (matchKbAction(e, 'L', 'ArrowLeft')) keys.L = false;
+    if (matchKbAction(e, 'R', 'ArrowRight')) keys.R = false;
+    if (matchKbAction(e, 'GearUp', 'Numpad0')) keys.GearUp = false;
+    if (matchKbAction(e, 'GearDown', 'Numpad1')) keys.GearDown = false;
 });
 
 const prevGpState = { U: false, D: false, L: false, R: false, GearUp: false, GearDown: false, Pause: false, Fullscreen: false };
 
-function evalGpBinding(gp, bind) {
-    if (!gp || !bind) return false;
-    if (bind.type === 'button' && gp.buttons[bind.index]) {
-        return !!gp.buttons[bind.index].pressed;
-    } else if (bind.type === 'axis' && typeof gp.axes[bind.index] === 'number') {
-        return bind.dir < 0 ? (gp.axes[bind.index] < -0.45) : (gp.axes[bind.index] > 0.45);
+function evalGpBinding(gp, bind, dpadFallback) {
+    if (!gp) return false;
+    if (bind) {
+        if (bind.type === 'button' && gp.buttons[bind.index]) {
+            if (gp.buttons[bind.index].pressed) return true;
+        } else if (bind.type === 'axis' && typeof gp.axes[bind.index] === 'number') {
+            if (bind.dir < 0 ? (gp.axes[bind.index] < -0.45) : (gp.axes[bind.index] > 0.45)) return true;
+        }
+    }
+    if (typeof dpadFallback === 'number' && gp.buttons[dpadFallback] && gp.buttons[dpadFallback].pressed) {
+        return true;
     }
     return false;
 }
@@ -1755,20 +1817,13 @@ function pollGamepad() {
     prevGpState.Fullscreen = nowFs;
 }
 
-function bindB(id, k) { const b=document.getElementById(id); if(!b) return; const p=(e)=>{e.preventDefault();keys[k]=true;b.classList.add('active');}; const r=(e)=>{e.preventDefault();keys[k]=false;b.classList.remove('active');}; b.addEventListener('touchstart',p,{passive:false}); b.addEventListener('touchend',r,{passive:false}); b.addEventListener('mousedown',p); b.addEventListener('mouseup',r); b.addEventListener('mouseleave',r); }
-bindB('btn-accel', 'U'); bindB('btn-brake', 'D'); bindB('btn-left', 'L'); bindB('btn-right', 'R');
-const bH = document.getElementById('btn-hold'); const ph=(e)=>{e.preventDefault();keys.U=true;keys.D=true;bH.classList.add('active');}; const rh=(e)=>{e.preventDefault();keys.U=false;keys.D=false;bH.classList.remove('active');}; bH.addEventListener('touchstart',ph,{passive:false}); bH.addEventListener('touchend',rh,{passive:false}); bH.addEventListener('mousedown',ph); bH.addEventListener('mouseup',rh); bH.addEventListener('mouseleave',rh);
+function bindB(id, k) { const b=document.getElementById(id); if(!b) return; const p=(e)=>{e.preventDefault();keys[k]=true;b.classList.add('active');}; const r=(e)=>{e.preventDefault();keys[k]=false;b.classList.remove('active');}; b.addEventListener('touchstart',p,{passive:false}); b.addEventListener('touchend',r,{passive:false}); b.addEventListener('touchcancel',r,{passive:false}); b.addEventListener('mousedown',p); b.addEventListener('mouseup',r); b.addEventListener('mouseleave',r); }
+bindB('btn-accel-touch', 'U'); bindB('btn-brake-touch', 'D'); bindB('btn-accel', 'U'); bindB('btn-brake', 'D'); bindB('btn-left', 'L'); bindB('btn-right', 'R');
+const bH = document.getElementById('btn-hold'); const ph=(e)=>{e.preventDefault();keys.U=true;keys.D=true;bH.classList.add('active');}; const rh=(e)=>{e.preventDefault();keys.U=false;keys.D=false;bH.classList.remove('active');}; if(bH){ bH.addEventListener('touchstart',ph,{passive:false}); bH.addEventListener('touchend',rh,{passive:false}); bH.addEventListener('touchcancel',rh,{passive:false}); bH.addEventListener('mousedown',ph); bH.addEventListener('mouseup',rh); bH.addEventListener('mouseleave',rh); }
 
 document.getElementById('btn-pause').addEventListener('click', (e) => { e.preventDefault(); isPaused=!isPaused; let b=document.getElementById('btn-pause'); const isEsP=(typeof userLang!=='undefined'&&userLang==='es'); if(isPaused){b.innerText=isEsP?"RESUMIR":"RESUME";b.classList.add('active');if(audioCtx&&audioCtx.state==='running')audioCtx.suspend();} else {b.innerText=isEsP?"❚❚ PAUSA":"❚❚ PAUSE";b.classList.remove('active');if(audioCtx&&audioCtx.state==='suspended'&&isEngineOn)audioCtx.resume();wasPaused=false;} });
 document.getElementById('btn-fs').addEventListener('click', (e) => { e.preventDefault(); togFS(); });
 
-const btnIngameBack = document.getElementById('btn-ingame-back');
-if(btnIngameBack) {
-    btnIngameBack.addEventListener('click', (e) => { 
-        e.preventDefault(); 
-        if(typeof window.volverAlMenuPrincipal === 'function') window.volverAlMenuPrincipal(); 
-    });
-}
 
 function fTime(sec) { if(sec>=99999) return "--:--.--"; let m=Math.floor(sec/60), s=Math.floor(sec%60), ms=Math.floor((sec-Math.floor(sec))*100); return `${m}:${s.toString().padStart(2,'0')}.${ms.toString().padStart(2,'0')}`; }
 
@@ -1953,6 +2008,8 @@ function uPhys() {
                 } else {
                     revCutTimer = 0;
                 }
+                        } else if (_isTouchMobileAudio) {
+                tRpm = maxRPlayer;
             } else {
                 const isCutOff = (revCutTick % 3) < 1;
                 revCutTick++;
@@ -1963,6 +2020,7 @@ function uPhys() {
                     tRpm = maxRPlayer + 1400;
                 }
             }
+
         } else {
             revCutTimer = 0;
             revCutActive = false;
@@ -3305,25 +3363,41 @@ function updateUI(kmh) {
                 window.uiCache.pos = posStr;
             }
 
-            const driverColTitle = (curLangUI === 'es') ? 'PILOTO' : 'DRIVER';
-            const lbGridStyle = 'display:grid;grid-template-columns:2.1em minmax(0,1fr) 4.4em;column-gap:3px;align-items:center;font-size:12px;line-height:1.65;';
-            let lbHTML = `<div class="title" style="${lbGridStyle}"><div style="min-width:0;overflow:hidden;white-space:nowrap;">POS</div><div style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${driverColTitle}</div><div style="min-width:0;overflow:hidden;white-space:nowrap;text-align:right;">GAP</div></div>`;
-            for (let i = 0; i < activeC; i++) {
-                let r = window._sPool[i];
-                let rowClass = r.isPlayer ? 'info-row highlight' : 'info-row';
-                let gapStr = '';
-                if (i > 0) {
-                    let prevCar = window._sPool[i - 1];
-                    let cp = gapSt.lastCp[r.id] || 0;
-                    if (cp > 0 && gapSt.cpTimes[cp] && typeof gapSt.cpTimes[cp][r.id] === 'number' && typeof gapSt.cpTimes[cp][prevCar.id] === 'number') {
-                        let diffSec = Math.max(0, gapSt.cpTimes[cp][r.id] - gapSt.cpTimes[cp][prevCar.id]);
-                        gapStr = '+' + diffSec.toFixed(3);
-                    } else {
-                        gapStr = '--';
+                        let lbHTML = '';
+            if (_isTouchMobileAudio) {
+                const half = Math.ceil(activeC / 2);
+                const buildCol = (from, to) => {
+                    let h = '';
+                    for (let i = from; i < to; i++) {
+                        let r = window._sPool[i];
+                        let rowClass = r.isPlayer ? 'info-row highlight' : 'info-row';
+                        h += `<div class="${rowClass}"><span class="lb-pos">${i+1}.</span><span class="lb-name">${r.name}</span></div>`;
                     }
+                    return h;
+                };
+                lbHTML = `<div class="lb-mob-cols"><div class="lb-mob-col">${buildCol(0, half)}</div><div class="lb-mob-col lb-mob-col-r">${buildCol(half, activeC)}</div></div>`;
+            } else {
+                const driverColTitle = (curLangUI === 'es') ? 'PILOTO' : 'DRIVER';
+                const lbGridStyle = 'display:grid;grid-template-columns:2.1em minmax(0,1fr) 4.4em;column-gap:3px;align-items:center;font-size:12px;line-height:1.65;';
+                lbHTML = `<div class="title" style="${lbGridStyle}"><div style="min-width:0;overflow:hidden;white-space:nowrap;">POS</div><div style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${driverColTitle}</div><div style="min-width:0;overflow:hidden;white-space:nowrap;text-align:right;">GAP</div></div>`;
+                for (let i = 0; i < activeC; i++) {
+                    let r = window._sPool[i];
+                    let rowClass = r.isPlayer ? 'info-row highlight' : 'info-row';
+                    let gapStr = '';
+                    if (i > 0) {
+                        let prevCar = window._sPool[i - 1];
+                        let cp = gapSt.lastCp[r.id] || 0;
+                        if (cp > 0 && gapSt.cpTimes[cp] && typeof gapSt.cpTimes[cp][r.id] === 'number' && typeof gapSt.cpTimes[cp][prevCar.id] === 'number') {
+                            let diffSec = Math.max(0, gapSt.cpTimes[cp][r.id] - gapSt.cpTimes[cp][prevCar.id]);
+                            gapStr = '+' + diffSec.toFixed(3);
+                        } else {
+                            gapStr = '--';
+                        }
+                    }
+                    lbHTML += `<div class="${rowClass}" style="${lbGridStyle}"><div style="min-width:0;overflow:hidden;white-space:nowrap;color:inherit;">${i+1}.</div><div style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:inherit;">${r.name}</div><div style="min-width:0;overflow:hidden;white-space:nowrap;text-align:right;color:inherit;">${gapStr}</div></div>`;
                 }
-                lbHTML += `<div class="${rowClass}" style="${lbGridStyle}"><div style="min-width:0;overflow:hidden;white-space:nowrap;color:inherit;">${i+1}.</div><div style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:inherit;">${r.name}</div><div style="min-width:0;overflow:hidden;white-space:nowrap;text-align:right;color:inherit;">${gapStr}</div></div>`;
             }
+
 
             if (window.uiCache.leaderboard !== lbHTML) {
                 let lbEl = document.getElementById('p-leaderboard');
@@ -3897,9 +3971,7 @@ function render() {
     ctx.textAlign='left';
     
     if (frameCount % 3 === 0) {
-        renMM(mmExt); 
-        let overlay = document.getElementById('minimap-overlay');
-        if (overlay) renMM(overlay);
+        renMM(mmExt);
     }
 }
 
