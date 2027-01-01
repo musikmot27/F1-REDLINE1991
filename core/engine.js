@@ -34,9 +34,13 @@ function updateSafeZones() {
     const controlsWrap = document.querySelector('.controls-container');
     const minimapSec = document.querySelector('.minimap-section');
 
-    if (auxRowEl && pcActionsSlot && touchLeftCol) {
+        if (auxRowEl && pcActionsSlot && touchLeftCol) {
         if (isDesktopHud) {
             if (auxRowEl.parentElement !== pcActionsSlot) pcActionsSlot.appendChild(auxRowEl);
+        } else if (isMobile && touchRightCol) {
+            if (auxRowEl.parentElement !== touchRightCol || auxRowEl !== touchRightCol.firstElementChild) {
+                touchRightCol.insertBefore(auxRowEl, touchRightCol.firstChild);
+            }
         } else {
             if (auxRowEl.parentElement !== touchLeftCol) touchLeftCol.insertBefore(auxRowEl, touchLeftCol.firstChild);
         }
