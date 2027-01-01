@@ -173,7 +173,7 @@ function initAudio() {
     engFreqMaster.connect(v8Osc2Scale); v8Osc2Scale.connect(v8Osc2.frequency);
     v8Osc1.connect(v8Osc1Gain); v8Osc1Gain.connect(v8Gain);
     v8Osc2Delay = audioCtx.createDelay(0.05);
-    v8Osc2Delay.delayTime.value = 0.005;
+    v8Osc2Delay.delayTime.value = 0.001;
     v8Osc2.connect(v8Osc2Delay); v8Osc2Delay.connect(v8Osc2Gain); v8Osc2Gain.connect(v8Gain);
     v8Gain.connect(v8Filter); v8Filter.connect(masterGain);
 
