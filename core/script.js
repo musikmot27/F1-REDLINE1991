@@ -583,7 +583,7 @@ function simulateAIQualifying() {
         const teamPenalty = (typeof TEAM_PACE_1991[driver.team] === 'number') ? TEAM_PACE_1991[driver.team] : 1.60;
         const effSkill = (driver.name === 'M. SCHUMACHER') ? 86 : driver.skill;
         const skillPenalty = (100 - effSkill) * 0.026;
-        const weekendForm = (Math.random() - 0.5) * 0.62;
+        const weekendForm = ((Math.random() + Math.random()) - 1.0) * 0.28;
         const humanError = Math.random() * driver.rngVar * 0.16;
 
         const finalTime = refBaseTime + (teamPenalty + skillPenalty + weekendForm + humanError) * lapScale;
@@ -610,10 +610,11 @@ function simulateAIRace() {
     const diff = (rawDiff === 'rookie' || rawDiff === 'advanced' || rawDiff === 'pro' || rawDiff === 'expert') ? rawDiff : 'rookie';
     window.raceDifficulty = diff;
 
-    let diffMult = 1.050; // ROOKIE (+5.0%)
-    if (diff === 'advanced') diffMult = 1.0235; // ADVANCED (+2.35%)
-    else if (diff === 'pro') diffMult = 1.009; // PRO (+0.9%)
+        let diffMult = 1.070; // ROOKIE (+7.0%)
+    if (diff === 'advanced') diffMult = 1.035; // ADVANCED (+3.5%)
+    else if (diff === 'pro') diffMult = 1.010; // PRO (+1.0%)
     else if (diff === 'expert') diffMult = 1.00; // EXPERT (0.0%)
+
 
 
     const refQualyTime = baseQualyTime * diffMult;

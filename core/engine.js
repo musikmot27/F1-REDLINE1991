@@ -1113,9 +1113,9 @@ window.buildAISpeedPlan = function(setup, baseGrip, mass, maxRPM) {
     }
 
        const baseExpertBrake = (typeof prof.diffBrake === 'number') ? prof.diffBrake : 24.0;
-    let diffBrake = baseExpertBrake * 0.98; // PRO (98%)
-    if (window.raceDifficulty === 'rookie') diffBrake = baseExpertBrake * 0.915; // ROOKIE (91.5%)
-    else if (window.raceDifficulty === 'advanced') diffBrake = baseExpertBrake * 0.955; // ADVANCED (95.5%)
+        let diffBrake = baseExpertBrake * 0.978; // PRO (97.8%)
+    if (window.raceDifficulty === 'rookie') diffBrake = baseExpertBrake * 0.875; // ROOKIE (87.5%)
+    else if (window.raceDifficulty === 'advanced') diffBrake = baseExpertBrake * 0.932; // ADVANCED (93.2%)
     else if (window.raceDifficulty === 'expert') diffBrake = baseExpertBrake; // EXPERT (100%)
 
     const planningSegmentDistance = segL * 0.5;
@@ -1143,9 +1143,9 @@ window.estimateTrackLapSeconds = function(difficulty, compound) {
     const plan = window.buildAISpeedPlan(setup, comp.grip, AI_MECHANICAL_BASE.mass, AI_MECHANICAL_BASE.maxRPM);
     const n = plan.length;
     const ds = segL * 0.5;
-        const straightCap = (window.raceDifficulty === 'rookie') ? 0.975 : (window.raceDifficulty === 'advanced' ? 0.990 : 1.00);
-    const cornerCap = (window.raceDifficulty === 'rookie') ? 0.930 : (window.raceDifficulty === 'advanced' ? 0.965 : (window.raceDifficulty === 'expert' ? 1.00 : 0.984));
-    const powerMult = (window.raceDifficulty === 'rookie') ? 0.958 : (window.raceDifficulty === 'advanced' ? 0.982 : 1.00);
+                const straightCap = (window.raceDifficulty === 'rookie') ? 0.890 : (window.raceDifficulty === 'advanced' ? 0.925 : 1.00);
+    const cornerCap = (window.raceDifficulty === 'rookie') ? 0.900 : (window.raceDifficulty === 'advanced' ? 0.946 : (window.raceDifficulty === 'expert' ? 1.00 : 0.982));
+    const powerMult = (window.raceDifficulty === 'rookie') ? 0.910 : (window.raceDifficulty === 'advanced' ? 0.960 : 1.00);
 
     const topSpeed = setup.targetTopSpeed || 90;
     const speeds = new Array(n);
@@ -1196,9 +1196,9 @@ window.estimateTrackQualyLap = function(difficulty) {
     const segDist = segL * 0.5;
     const vmax = AI_MECHANICAL_BASE.maxRPM * AI_MECHANICAL_BASE.wheelRadius /
         (9.5493 * setup.gearRatios[6] * setup.finalDrive);
-        const sCap = diff === 'rookie' ? 0.975 : (diff === 'advanced' ? 0.990 : 1.00);
-    const gripCap = (diff === 'rookie' ? 0.930 : (diff === 'advanced' ? 0.965 : (diff === 'expert' ? 1.00 : 0.984))) * 1.06;
-    const pMult = diff === 'rookie' ? 0.958 : (diff === 'advanced' ? 0.982 : 1.00);
+                const sCap = diff === 'rookie' ? 0.890 : (diff === 'advanced' ? 0.925 : 1.00);
+    const gripCap = (diff === 'rookie' ? 0.900 : (diff === 'advanced' ? 0.946 : (diff === 'expert' ? 1.00 : 0.982))) * 1.06;
+    const pMult = diff === 'rookie' ? 0.910 : (diff === 'advanced' ? 0.960 : 1.00);
 
     const effPlan = new Array(n);
     for (let i = 0; i < n; i++) {
@@ -2443,18 +2443,18 @@ function uPhys() {
                 let topSpeed = ai.maxSpeed;
                                let topSpeedMult = 1.00;
                 let straightCap = 1.00;
-                let cornerCap = 0.984;   // PRO: 100% punta/potencia, ~+0.8% a +1.0% sobre Expert
+                                let cornerCap = 0.982;   // PRO: 100% punta/potencia, +1.0% sobre Expert
                 let aiPowerMult = 1.00;
                 if (window.raceDifficulty === 'rookie') {
-                    topSpeedMult = 0.975;
-                    straightCap = 0.975;
-                    cornerCap = 0.930;   // ROOKIE: ~+4.5% a +5.5% sobre Expert
-                    aiPowerMult = 0.958;
+                    topSpeedMult = 0.890;
+                    straightCap = 0.890;
+                    cornerCap = 0.900;   // ROOKIE: +7.0% sobre Expert
+                    aiPowerMult = 0.910;
                 } else if (window.raceDifficulty === 'advanced') {
-                    topSpeedMult = 0.990;
-                    straightCap = 0.990;
-                    cornerCap = 0.965;   // ADVANCED: ~+2.2% a +2.5% sobre Expert
-                    aiPowerMult = 0.982;
+                    topSpeedMult = 0.925;
+                    straightCap = 0.925;
+                    cornerCap = 0.946;   // ADVANCED: +3.5% sobre Expert
+                    aiPowerMult = 0.960;
                 } else if (window.raceDifficulty === 'expert') {
                     topSpeedMult = 1.00;
                     straightCap = 1.00;
