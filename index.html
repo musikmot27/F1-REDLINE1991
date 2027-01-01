@@ -1315,12 +1315,12 @@ body.fs-mode .controls-container + .controls-container { display: none !importan
         #content-right .lcd-blk span.val { font-size: 14px !important; }
         #content-right .lcd-ctr span.val { font-size: 20px !important; }
 
-        /* Minimapa integrado debajo del LCD en el bastidor derecho */
+                /* Minimapa integrado debajo del LCD en el bastidor derecho */
         #content-right .minimap-section {
             display: flex !important;
             flex-direction: column !important;
             align-items: center !important;
-            justify-content: center !important;
+            justify-content: flex-start !important;
             flex: 1 1 auto !important;
             min-height: 0 !important;
             width: 100% !important;
@@ -1346,7 +1346,7 @@ body.fs-mode .controls-container + .controls-container { display: none !importan
         }
         #content-right canvas.map-canvas-ext {
             width: auto !important;
-            height: clamp(76px, 31dvh, 134px) !important;
+            height: clamp(64px, 24dvh, 118px) !important;
             max-height: calc(100% - 16px) !important;
             max-width: 100% !important;
             aspect-ratio: 1 / 1 !important;
@@ -1354,8 +1354,9 @@ body.fs-mode .controls-container + .controls-container { display: none !importan
             border: 1px solid #191d24 !important;
             border-radius: 4px !important;
             box-shadow: none !important;
-            margin: auto 0 !important;
+            margin: 2px auto 0 auto !important;
         }
+
 
         /* Controles integrados al fondo de cada bastidor */
         #content-left .left-col,
@@ -1371,13 +1372,13 @@ body.fs-mode .controls-container + .controls-container { display: none !importan
         }
         .spacer-hld { display: none !important; }
 
-        /* Fila auxiliar (PAUSA / FS / BACK) estilo botones PC */
-        #content-left .aux-row {
+                        /* Fila auxiliar (PAUSA / FS / BACK) estilo botones PC */
+        #content-right .aux-row {
             display: flex !important;
             gap: 4px !important;
             width: 100% !important;
         }
-        #content-left .aux-btn {
+        #content-right .aux-btn {
             height: 28px !important;
             flex: 1 1 0 !important;
             border-radius: 4px !important;
@@ -1388,26 +1389,27 @@ body.fs-mode .controls-container + .controls-container { display: none !importan
             white-space: nowrap !important;
             box-shadow: none !important;
         }
-        #content-left #btn-pause {
+        #content-right #btn-pause {
             background: #222730 !important;
             border: 1px solid #555f70 !important;
             color: #f0f2f5 !important;
         }
-        #content-left #btn-pause.active {
+        #content-right #btn-pause.active {
             background: #333b49 !important;
             border-color: #ffcc00 !important;
             color: #ffcc00 !important;
         }
-        #content-left #btn-fs {
+        #content-right #btn-fs {
             background: #1a3048 !important;
             border: 1px solid #3b6b9a !important;
             color: #e6f0ff !important;
         }
-        #content-left #btn-ingame-back {
+        #content-right #btn-ingame-back {
             background: #a51c1c !important;
             border: 1px solid #e14b4b !important;
             color: #ffffff !important;
         }
+
 
         /* Botones direccionales (estilo levas metálicas de volante F1) */
         #content-left .pad {
@@ -1419,14 +1421,14 @@ body.fs-mode .controls-container + .controls-container { display: none !importan
         #content-left #btn-right {
             flex: 1 1 0 !important;
             width: auto !important;
-            height: clamp(56px, 18dvh, 76px) !important;
+            height: clamp(89px, 27dvh, 109px) !important;
             background: linear-gradient(180deg, #272c36 0%, #111419 100%) !important;
             border: 2px solid #485060 !important;
             border-top-color: #6b768c !important;
             border-bottom: 4px solid #090b0e !important;
             border-radius: 6px !important;
             color: #d6dce6 !important;
-            font-size: 24px !important;
+            font-size: 28px !important;
             box-shadow: 0 4px 10px rgba(0,0,0,0.75), inset 0 1px 1px rgba(255,255,255,0.12) !important;
             transition: transform 0.06s, background 0.06s, box-shadow 0.06s !important;
         }
@@ -2470,7 +2472,7 @@ body.fs-mode .controls-container + .controls-container { display: none !importan
 </div>
 <script src="core/car_graphics.js?v=20"></script>
 <script src="core/ai_profiles.js?v=21"></script>
-<script src="core/engine.js?v=39"></script>
+<script src="core/engine.js?v=40"></script>
 <script src="core/menu.js?v=20"></script>
 <script src="core/script.js?v=22"></script>
 
