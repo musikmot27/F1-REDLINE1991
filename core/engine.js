@@ -34,17 +34,30 @@ function updateSafeZones() {
     const controlsWrap = document.querySelector('.controls-container');
     const minimapSec = document.querySelector('.minimap-section');
 
-        if (auxRowEl && pcActionsSlot && touchLeftCol) {
+           if (auxRowEl && pcActionsSlot && touchLeftCol) {
         if (isDesktopHud) {
             if (auxRowEl.parentElement !== pcActionsSlot) pcActionsSlot.appendChild(auxRowEl);
-        } else if (isMobile && touchRightCol) {
-            if (auxRowEl.parentElement !== touchRightCol || auxRowEl !== touchRightCol.firstElementChild) {
-                touchRightCol.insertBefore(auxRowEl, touchRightCol.firstChild);
+        } else if (isMobile) {
+            const contentRightEl = document.getElementById('content-right');
+            if (contentRightEl) {
+                const minimapSecEl = contentRightEl.querySelector('.minimap-section');
+                if (minimapSecEl) {
+                    if (auxRowEl.parentElement !== contentRightEl || auxRowEl.nextElementSibling !== minimapSecEl) {
+                        contentRightEl.insertBefore(auxRowEl, minimapSecEl);
+                    }
+                } else if (touchRightCol && touchRightCol.parentElement === contentRightEl) {
+                    if (auxRowEl.parentElement !== contentRightEl || auxRowEl.nextElementSibling !== touchRightCol) {
+                        contentRightEl.insertBefore(auxRowEl, touchRightCol);
+                    }
+                } else if (auxRowEl.parentElement !== contentRightEl) {
+                    contentRightEl.appendChild(auxRowEl);
+                }
             }
         } else {
             if (auxRowEl.parentElement !== touchLeftCol) touchLeftCol.insertBefore(auxRowEl, touchLeftCol.firstChild);
         }
     }
+
 
        const lbEl = document.getElementById('p-leaderboard');
 
