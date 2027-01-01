@@ -1375,7 +1375,7 @@ body.fs-mode .controls-container + .controls-container { display: none !importan
         }
         .spacer-hld { display: none !important; }
 
-                                       /* Orden vertical del bastidor derecho en móvil: Botones -> Minimapa -> LCD -> Pedales */
+                                               /* Orden vertical del bastidor derecho en móvil: Botones -> LCD -> Minimapa -> Pedales */
         #content-right .aux-row {
             order: 1 !important;
             display: flex !important;
@@ -1383,10 +1383,9 @@ body.fs-mode .controls-container + .controls-container { display: none !importan
             width: 100% !important;
             flex-shrink: 0 !important;
         }
-        #content-right .minimap-section { order: 2 !important; }
-        #content-right .lcd-panel { order: 3 !important; }
+        #content-right .lcd-panel { order: 2 !important; }
+        #content-right .minimap-section { order: 3 !important; }
         #content-right .right-col { order: 4 !important; margin-top: 0 !important; }
-
         #content-right .aux-btn {
             height: 28px !important;
             flex: 1 1 0 !important;
