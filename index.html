@@ -1544,7 +1544,19 @@ body.fs-mode .controls-container + .controls-container { display: none !importan
         }
     }
 </style>
+    <style>
+        #hud-fade-overlay {
+            position: fixed;
+            inset: 0;
+            background: #000000;
+            opacity: 0;
+            pointer-events: none;
+            z-index: 9999;
+            display: none;
+        }
+    </style>
 </head>
+
 <body>
 
 <div id="ff-blocker">
@@ -2480,10 +2492,10 @@ body.fs-mode .controls-container + .controls-container { display: none !importan
 </div>
 <script src="core/car_graphics.js?v=20"></script>
 <script src="core/ai_profiles.js?v=21"></script>
-<script src="core/engine.js?v=43"></script>
+<div id="hud-fade-overlay" aria-hidden="true"></div>
+<script src="core/engine.js?v=44"></script>
 <script src="core/menu.js?v=20"></script>
-<script src="core/script.js?v=24"></script>
-
+<script src="core/script.js?v=25"></script>
 
 <audio id="menu-bgm" loop>
     <source src="music/menumusic.mp3" type="audio/mpeg">
