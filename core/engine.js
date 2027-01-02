@@ -94,18 +94,52 @@ function updateSafeZones() {
     }
 
 
-    // Bloqueo estricto: Si el juego no está activo, apagar paneles y abortar cálculo
+        // Bloqueo estricto: Si el juego no está activo, apagar paneles y abortar cálculo
     const canvasEl = document.getElementById('canvas');
     const hudChassis = document.getElementById('hud-chassis');
+    const fadeOverlay = document.getElementById('hud-fade-overlay');
     if (!canvasEl || canvasEl.style.display !== 'block') {
         if (hudChassis) hudChassis.classList.remove('hud-active');
         if (zL) zL.style.setProperty('display', 'none', 'important');
         if (zR) zR.style.setProperty('display', 'none', 'important');
+        window._hudFadeTriggered = false;
+        window._hudAudioFadePending = false;
+        if (window._hudFadeHideTimer) { clearTimeout(window._hudFadeHideTimer); window._hudFadeHideTimer = null; }
+        if (fadeOverlay) {
+            fadeOverlay.style.transition = 'none';
+            fadeOverlay.style.opacity = '0';
+            fadeOverlay.style.display = 'none';
+        }
         return;
     }
     if (hudChassis) hudChassis.classList.add('hud-active');
     if (zL) zL.style.removeProperty('display');
     if (zR) zR.style.removeProperty('display');
+
+    if (!window._hudFadeTriggered) {
+        window._hudFadeTriggered = true;
+        window._hudAudioFadePending = true;
+        if (fadeOverlay) {
+            if (window._hudFadeHideTimer) { clearTimeout(window._hudFadeHideTimer); window._hudFadeHideTimer = null; }
+            fadeOverlay.style.transition = 'none';
+            fadeOverlay.style.opacity = '1';
+            fadeOverlay.style.display = 'block';
+            void fadeOverlay.offsetWidth;
+            requestAnimationFrame(() => {
+                requestAnimationFrame(() => {
+                    if (!window._hudFadeTriggered) return;
+                                        fadeOverlay.style.transition = 'opacity 1s ease-out';
+                    fadeOverlay.style.opacity = '0';
+                });
+            });
+            window._hudFadeHideTimer = setTimeout(() => {
+                fadeOverlay.style.display = 'none';
+                window._hudFadeHideTimer = null;
+            }, 1060);
+
+        }
+    }
+
 
     // En escritorio y en los bastidores móviles horizontales, CSS Flexbox gobierna el layout sin transformaciones invasivas
     zL.style = ''; zR.style = '';
@@ -130,7 +164,7 @@ let engFreqMaster, osc1FreqScale, osc2FreqScale, osc3FreqScale;
 
 function initAudio() {
     if (audioInitialized) return; const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
-    audioCtx = new AC(); masterGain = audioCtx.createGain(); masterGain.gain.value = 0.6; masterGain.connect(audioCtx.destination);
+    audioCtx = new AC(); masterGain = audioCtx.createGain(); masterGain.gain.value = window._hudAudioFadePending ? 0.0001 : 0.6; masterGain.connect(audioCtx.destination);
     engOsc1 = audioCtx.createOscillator(); engOsc2 = audioCtx.createOscillator(); engOsc3 = audioCtx.createOscillator(); engOsc1.type = engOsc2.type = engOsc3.type = 'sawtooth';
     engOsc1.frequency.value = 0; engOsc2.frequency.value = 0; engOsc3.frequency.value = 0;
         engFreqMaster = audioCtx.createConstantSource(); engFreqMaster.offset.value = 3000 / 58;
@@ -284,7 +318,14 @@ const _isTouchMobileAudio = window.matchMedia && window.matchMedia("(hover: none
 function updateAudio(thr, hld, k, off, sld, spd, cg) {
     if (!audioInitialized || !audioCtx) return;
     const now = audioCtx.currentTime;
+    if (window._hudAudioFadePending && isEngineOn && masterGain) {
+        window._hudAudioFadePending = false;
+        masterGain.gain.cancelScheduledValues(now);
+        masterGain.gain.setValueAtTime(0.0001, now);
+        masterGain.gain.linearRampToValueAtTime(0.6, now + 1.0);
+    }
     const carRef = (typeof cCar !== 'undefined') ? cCar : null;
+
 
        if (!_audioCarInit || _audioCarRef !== carRef) {
         const carChanged = _audioCarInit && (_audioCarRef !== carRef);
@@ -1126,9 +1167,9 @@ window.buildAISpeedPlan = function(setup, baseGrip, mass, maxRPM) {
     }
 
        const baseExpertBrake = (typeof prof.diffBrake === 'number') ? prof.diffBrake : 24.0;
-        let diffBrake = baseExpertBrake * 0.978; // PRO (97.8%)
-    if (window.raceDifficulty === 'rookie') diffBrake = baseExpertBrake * 0.875; // ROOKIE (87.5%)
-    else if (window.raceDifficulty === 'advanced') diffBrake = baseExpertBrake * 0.932; // ADVANCED (93.2%)
+            let diffBrake = baseExpertBrake * 0.978; // PRO (97.8%)
+    if (window.raceDifficulty === 'rookie') diffBrake = baseExpertBrake * 0.895; // ROOKIE (89.5%)
+    else if (window.raceDifficulty === 'advanced') diffBrake = baseExpertBrake * 0.941; // ADVANCED (94.1%)
     else if (window.raceDifficulty === 'expert') diffBrake = baseExpertBrake; // EXPERT (100%)
 
     const planningSegmentDistance = segL * 0.5;
@@ -1156,9 +1197,10 @@ window.estimateTrackLapSeconds = function(difficulty, compound) {
     const plan = window.buildAISpeedPlan(setup, comp.grip, AI_MECHANICAL_BASE.mass, AI_MECHANICAL_BASE.maxRPM);
     const n = plan.length;
     const ds = segL * 0.5;
-                const straightCap = (window.raceDifficulty === 'rookie') ? 0.890 : (window.raceDifficulty === 'advanced' ? 0.925 : 1.00);
-    const cornerCap = (window.raceDifficulty === 'rookie') ? 0.900 : (window.raceDifficulty === 'advanced' ? 0.946 : (window.raceDifficulty === 'expert' ? 1.00 : 0.982));
-    const powerMult = (window.raceDifficulty === 'rookie') ? 0.910 : (window.raceDifficulty === 'advanced' ? 0.960 : 1.00);
+                                const straightCap = (window.raceDifficulty === 'rookie') ? 0.900 : (window.raceDifficulty === 'advanced' ? 0.930 : 1.00);
+    const cornerCap = (window.raceDifficulty === 'rookie') ? 0.915 : (window.raceDifficulty === 'advanced' ? 0.954 : (window.raceDifficulty === 'expert' ? 1.00 : 0.982));
+    const powerMult = (window.raceDifficulty === 'rookie') ? 0.930 : (window.raceDifficulty === 'advanced' ? 0.968 : 1.00);
+
 
     const topSpeed = setup.targetTopSpeed || 90;
     const speeds = new Array(n);
@@ -1209,9 +1251,9 @@ window.estimateTrackQualyLap = function(difficulty) {
     const segDist = segL * 0.5;
     const vmax = AI_MECHANICAL_BASE.maxRPM * AI_MECHANICAL_BASE.wheelRadius /
         (9.5493 * setup.gearRatios[6] * setup.finalDrive);
-                const sCap = diff === 'rookie' ? 0.890 : (diff === 'advanced' ? 0.925 : 1.00);
-    const gripCap = (diff === 'rookie' ? 0.900 : (diff === 'advanced' ? 0.946 : (diff === 'expert' ? 1.00 : 0.982))) * 1.06;
-    const pMult = diff === 'rookie' ? 0.910 : (diff === 'advanced' ? 0.960 : 1.00);
+                               const sCap = diff === 'rookie' ? 0.900 : (diff === 'advanced' ? 0.930 : 1.00);
+    const gripCap = (diff === 'rookie' ? 0.915 : (diff === 'advanced' ? 0.954 : (diff === 'expert' ? 1.00 : 0.982))) * 1.06;
+    const pMult = diff === 'rookie' ? 0.930 : (diff === 'advanced' ? 0.968 : 1.00);
 
     const effPlan = new Array(n);
     for (let i = 0; i < n; i++) {
@@ -2456,18 +2498,18 @@ function uPhys() {
                 let topSpeed = ai.maxSpeed;
                                let topSpeedMult = 1.00;
                 let straightCap = 1.00;
-                                let cornerCap = 0.982;   // PRO: 100% punta/potencia, +1.0% sobre Expert
+                                                let cornerCap = 0.982;   // PRO: 100% punta/potencia, +1.0% sobre Expert
                 let aiPowerMult = 1.00;
                 if (window.raceDifficulty === 'rookie') {
-                    topSpeedMult = 0.890;
-                    straightCap = 0.890;
-                    cornerCap = 0.900;   // ROOKIE: +7.0% sobre Expert
-                    aiPowerMult = 0.910;
+                    topSpeedMult = 0.900;
+                    straightCap = 0.900;
+                    cornerCap = 0.915;   // ROOKIE: +6.0% sobre Expert
+                    aiPowerMult = 0.930;
                 } else if (window.raceDifficulty === 'advanced') {
-                    topSpeedMult = 0.925;
-                    straightCap = 0.925;
-                    cornerCap = 0.946;   // ADVANCED: +3.5% sobre Expert
-                    aiPowerMult = 0.960;
+                    topSpeedMult = 0.930;
+                    straightCap = 0.930;
+                    cornerCap = 0.954;   // ADVANCED: +3.0% sobre Expert
+                    aiPowerMult = 0.968;
                 } else if (window.raceDifficulty === 'expert') {
                     topSpeedMult = 1.00;
                     straightCap = 1.00;
@@ -4104,7 +4146,13 @@ let finishPlayerSpeed = 0;
 
 
 function loop(cT) {
-    if(!isRun) { loopActive = false; return; }
+    if(!isRun) {
+        loopActive = false;
+        window._hudFadeTriggered = false;
+        window._hudAudioFadePending = false;
+        return;
+    }
+
     if (typeof segL === 'undefined' || typeof track === 'undefined' || track.length === 0) { requestAnimationFrame(loop); return; }
     
     if(!lTime) lTime=cT; let fT=(cT-lTime)/1000; lTime=cT;

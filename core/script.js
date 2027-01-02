@@ -610,11 +610,10 @@ function simulateAIRace() {
     const diff = (rawDiff === 'rookie' || rawDiff === 'advanced' || rawDiff === 'pro' || rawDiff === 'expert') ? rawDiff : 'rookie';
     window.raceDifficulty = diff;
 
-        let diffMult = 1.070; // ROOKIE (+7.0%)
-    if (diff === 'advanced') diffMult = 1.035; // ADVANCED (+3.5%)
+           let diffMult = 1.060; // ROOKIE (+6.0%)
+    if (diff === 'advanced') diffMult = 1.030; // ADVANCED (+3.0%)
     else if (diff === 'pro') diffMult = 1.010; // PRO (+1.0%)
     else if (diff === 'expert') diffMult = 1.00; // EXPERT (0.0%)
-
 
 
     const refQualyTime = baseQualyTime * diffMult;
